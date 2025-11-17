@@ -1,13 +1,14 @@
-const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
-
-const {
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
-} = require("@aws-sdk/lib-dynamodb");
+} from "@aws-sdk/lib-dynamodb";
+import express, { Request, Response } from "express";
+import serverless from "serverless-http";
 
-const express = require("express");
-const serverless = require("serverless-http");
+// Import routes
+import helloRoutes from "./routes/hello/handler";
 
 const app = express();
 
@@ -17,9 +18,12 @@ const docClient = DynamoDBDocumentClient.from(client);
 
 app.use(express.json());
 
-app.get("/users/:userId", async (req, res) => {
+// Route handlers
+app.use("/hello", helloRoutes);
+
+app.get("/users/:userId", async (req: Request, res: Response) => {
   const params = {
-    TableName: USERS_TABLE,
+    TableName: USERS_TABLE!,
     Key: {
       userId: req.params.userId,
     },
@@ -42,16 +46,18 @@ app.get("/users/:userId", async (req, res) => {
   }
 });
 
-app.post("/users", async (req, res) => {
+app.post("/users", async (req: Request, res: Response) => {
   const { userId, name } = req.body;
   if (typeof userId !== "string") {
     res.status(400).json({ error: '"userId" must be a string' });
+    return;
   } else if (typeof name !== "string") {
     res.status(400).json({ error: '"name" must be a string' });
+    return;
   }
 
   const params = {
-    TableName: USERS_TABLE,
+    TableName: USERS_TABLE!,
     Item: { userId, name },
   };
 
@@ -65,10 +71,10 @@ app.post("/users", async (req, res) => {
   }
 });
 
-app.use((req, res, next) => {
+app.use((_req: Request, res: Response) => {
   return res.status(404).json({
     error: "Not Found",
   });
 });
 
-exports.handler = serverless(app);
+export const handler = serverless(app);

@@ -1,0 +1,14 @@
+{
+  "watch": [
+    "handler.ts",
+    "routes/**/*.ts",
+    ".env"
+  ],
+  "ext": "ts,js,json",
+  "ignore": [
+    "node_modules",
+    ".serverless",
+    "dist"
+  ],
+  "exec": "dotenv -e .env -- serverless offline"
+}

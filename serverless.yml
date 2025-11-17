@@ -5,6 +5,13 @@ app: pepcut-auth
 # "service" is the name of this project. This will also be added to your AWS resource names.
 service: ppc-auth
 
+plugins:
+  - serverless-offline
+
+custom:
+  serverless-offline:
+    httpPort: 3000
+
 stages:
   default:
     params:
@@ -31,6 +38,7 @@ provider:
             - Fn::GetAtt: [UsersTable, Arn]
   environment:
     USERS_TABLE: ${param:tableName}
+    JWT_EXPIRES_IN: ${env:JWT_EXPIRES_IN}
 
 functions:
   api:

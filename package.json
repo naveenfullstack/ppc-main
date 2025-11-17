@@ -2,10 +2,30 @@
   "name": "ppc-auth",
   "version": "1.0.0",
   "description": "",
+  "scripts": {
+    "dev": "dotenv -e .env -- serverless offline",
+    "dev:watch": "nodemon --exec \"dotenv -e .env -- serverless offline\" --ext ts,js,json --watch .",
+    "deploy": "dotenv -e .env -- serverless deploy",
+    "deploy:dev": "dotenv -e .env -- serverless deploy --stage dev",
+    "deploy:prod": "dotenv -e .env -- serverless deploy --stage prod",
+    "remove": "serverless remove"
+  },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.585.0",
     "@aws-sdk/lib-dynamodb": "^3.585.0",
     "express": "^4.19.2",
     "serverless-http": "^3.2.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.158",
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.10.1",
+    "dotenv-cli": "^7.4.2",
+    "esbuild": "^0.24.0",
+    "nodemon": "^3.1.7",
+    "serverless-esbuild": "^1.52.0",
+    "serverless-offline": "^14.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
   }
 }
