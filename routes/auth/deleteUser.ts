@@ -1,0 +1,42 @@
+import { Request, Response } from 'express';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+
+const client = new DynamoDBClient();
+const docClient = DynamoDBDocumentClient.from(client);
+const USERS_TABLE = process.env.USERS_TABLE;
+
+export const deleteUser = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { userId } = req.params;
+
+        // Check if user exists
+        const existingUser = await docClient.send(
+            new GetCommand({
+                TableName: USERS_TABLE!,
+                Key: { userId },
+            })
+        );
+
+        if (!existingUser.Item) {
+            res.status(404).json({ error: 'User not found' });
+            return;
+        }
+
+        // Delete user
+        await docClient.send(
+            new DeleteCommand({
+                TableName: USERS_TABLE!,
+                Key: { userId },
+            })
+        );
+
+        res.json({
+            message: 'User deleted successfully',
+            userId,
+        });
+    } catch (error) {
+        console.error('Error in deleteUser:', error);
+        res.status(500).json({ error: 'Could not delete user' });
+    }
+};
