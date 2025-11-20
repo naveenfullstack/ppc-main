@@ -5,12 +5,11 @@ const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 // Helper method to generate JWT token
-export const generateToken = (userId: string, email: string, username: string): string => {
+export const generateToken = (userId: string, email: string): string => {
   return jwt.sign(
     {
       userId,
       email,
-      username,
     },
     JWT_SECRET,
     { expiresIn: JWT_EXPIRES_IN } as jwt.SignOptions

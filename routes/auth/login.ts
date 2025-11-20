@@ -9,19 +9,19 @@ const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
 const USERS_TABLE = process.env.USERS_TABLE;export const login = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { username, password }: LoginRequest = req.body;
+        const { email, password }: LoginRequest = req.body;
 
-        if (!username || !password) {
-            res.status(400).json({ error: 'Username and password are required' });
+        if (!email || !password) {
+            res.status(400).json({ error: 'Email and password are required' });
             return;
         }
 
-        // Find user by username or email
+        // Find user by email
         const params = {
             TableName: USERS_TABLE!,
-            FilterExpression: 'username = :identifier OR email = :identifier',
+            FilterExpression: 'email = :email',
             ExpressionAttributeValues: {
-                ':identifier': username,
+                ':email': email,
             },
         };
 
@@ -57,7 +57,7 @@ const USERS_TABLE = process.env.USERS_TABLE;export const login = async (req: Req
         );
 
         // Generate JWT token
-        const token = generateToken(user.userId, user.email, user.username);
+        const token = generateToken(user.userId, user.email);
 
         res.json({
             message: 'Login successful',

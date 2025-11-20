@@ -3,7 +3,6 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  username: string;
   password: string;
   oldPasswords: string[];
   lastLogin?: string;
@@ -17,12 +16,11 @@ export interface SignupRequest {
   firstName: string;
   lastName: string;
   email: string;
-  username: string;
   password: string;
 }
 
 export interface LoginRequest {
-  username: string;
+  email: string;
   password: string;
 }
 
@@ -36,7 +34,6 @@ export interface UpdateUserRequest {
 export interface JWTPayload {
   userId: string;
   email: string;
-  username: string;
   iat: number;
   exp: number;
 }

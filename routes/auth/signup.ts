@@ -16,14 +16,13 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
       firstName,
       lastName,
       email,
-      username,
       password,
     }: SignupRequest = req.body;
 
     // Validation
-    if (!firstName || !lastName || !email || !username || !password) {
+    if (!firstName || !lastName || !email || !password) {
       res.status(400).json({
-        error: 'firstName, lastName, email, username, and password are required',
+        error: 'firstName, lastName, email, and password are required',
       });
       return;
     }
@@ -31,16 +30,15 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     // Check if user already exists
     const checkParams = {
       TableName: USERS_TABLE!,
-      FilterExpression: 'username = :username OR email = :email',
+      FilterExpression: 'email = :email',
       ExpressionAttributeValues: {
-        ':username': username,
         ':email': email,
       },
     };
 
     const existingUser = await docClient.send(new ScanCommand(checkParams));
     if (existingUser.Items && existingUser.Items.length > 0) {
-      res.status(409).json({ error: 'Username or email already exists' });
+      res.status(409).json({ error: 'Email already exists' });
       return;
     }
 
@@ -54,7 +52,6 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
         firstName,
         lastName,
         email,
-        username,
         password: hashedPassword,
         oldPasswords: [],
         createdAt: timestamp,
@@ -70,7 +67,7 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     );
 
     // Generate JWT token
-    const token = generateToken(userId, email, username);
+    const token = generateToken(userId, email);
 
     res.status(201).json({
       message: 'User created successfully',

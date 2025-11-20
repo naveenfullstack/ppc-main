@@ -1,11 +1,20 @@
 import express, { Request, Response } from "express";
 import serverless from "serverless-http";
+import cors from "cors";
 import { validateHeaders } from "./middleware/header";
 
 // Import routes
 import authRoutes from "./routes/auth/handler";
 
 const app = express();
+
+// CORS configuration
+app.use(cors({
+    origin: '*', // Allow all origins, or specify your frontend URL: 'http://localhost:3000'
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key', 'apikey', 'x-client-id', 'clientid'],
+    credentials: true
+}));
 
 app.use(express.json());
 

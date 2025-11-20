@@ -23,7 +23,6 @@ export const verifyToken = async (req: Request, res: Response): Promise<void> =>
         payload: {
           userId: decoded.userId,
           email: decoded.email,
-          username: decoded.username,
           issuedAt: new Date(decoded.iat * 1000).toISOString(),
           expiresAt: new Date(decoded.exp * 1000).toISOString(),
         },
