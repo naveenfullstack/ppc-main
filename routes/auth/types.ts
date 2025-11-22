@@ -10,6 +10,11 @@ export interface User {
   forgotPasswordToken?: string;
   createdAt: string;
   lastUpdated: string;
+  googleAuth?: boolean;
+  profileImage?: string;
+  newAccount?: boolean;
+  isBlocked?: boolean;
+  isGoogleAuth?: boolean;
 }
 
 export interface SignupRequest {

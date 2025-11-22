@@ -56,6 +56,8 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
         oldPasswords: [],
         createdAt: timestamp,
         lastUpdated: timestamp,
+        newAccount: true,
+        isBlocked : false
     };
 
     // Save to DynamoDB

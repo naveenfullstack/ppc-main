@@ -6,6 +6,7 @@ import { getAllUsers } from './getAllUsers';
 import { getUserById } from './getUserById';
 import { updateUser } from './updateUser';
 import { deleteUser } from './deleteUser';
+import { googleAuth } from './googleAuth';
 
 const router = Router();
 
@@ -14,6 +15,9 @@ router.post('/signup', signup);
 
 // POST /auth/login - User login
 router.post('/login', login);
+
+// POST /auth/google - Google authentication (signup/login)
+router.post('/google', googleAuth);
 
 // GET /auth/users - Get all users
 router.get('/users', getAllUsers);
