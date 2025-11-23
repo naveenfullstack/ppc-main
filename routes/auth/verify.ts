@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { JWTPayload } from './types';
+import { JWTPayload } from '../../shared/types/authTypes';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key';
 

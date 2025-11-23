@@ -1,7 +1,7 @@
 import express, { Request, Response } from "express";
 import serverless from "serverless-http";
 import cors from "cors";
-import { validateHeaders } from "./middleware/header";
+import { validateHeaders } from "./shared/middleware/header";
 
 // Import routes
 import authRoutes from "./routes/auth/handler";

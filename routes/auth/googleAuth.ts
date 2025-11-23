@@ -2,8 +2,9 @@ import { Request, Response } from 'express';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, ScanCommand, PutCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { randomUUID } from 'crypto';
-import { User } from './types';
-import { generateToken, sanitizeUser } from './controller';
+import { User } from '../../shared/types/authTypes';
+import { generateToken } from '../../shared/utils/jwt';
+import { sanitizeUser } from '../../shared/utils/user';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);

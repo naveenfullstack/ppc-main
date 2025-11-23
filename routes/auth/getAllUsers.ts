@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
-import { User } from './types';
-import { sanitizeUser } from './controller';
+import { User } from '../../shared/types/authTypes';
+import { sanitizeUser } from '../../shared/utils/user';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);

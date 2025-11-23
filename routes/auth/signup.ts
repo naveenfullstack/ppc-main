@@ -3,8 +3,9 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, ScanCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { randomUUID } from 'crypto';
 import bcrypt from 'bcryptjs';
-import { User, SignupRequest } from './types';
-import { generateToken, sanitizeUser } from './controller';
+import { User, SignupRequest } from '../../shared/types/authTypes';
+import { generateToken } from '../../shared/utils/jwt';
+import { sanitizeUser } from '../../shared/utils/user';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
