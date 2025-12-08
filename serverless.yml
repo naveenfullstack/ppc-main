@@ -1,9 +1,9 @@
 # "org" ensures this Service is used with the correct Serverless Framework Access Key.
 org: fitwin
 # "app" enables Serverless Framework Dashboard features and sharing them with other Services.
-app: pepcut-auth
+app: pepcut-main
 # "service" is the name of this project. This will also be added to your AWS resource names.
-service: ppc-auth
+service: ppc-main
 
 plugins:
   - serverless-offline
@@ -11,6 +11,9 @@ plugins:
 custom:
   serverless-offline:
     httpPort: 3000
+  customDomain:
+    dev: dev.api.pepcut.com
+    prod: api.pepcut.com
 
 stages:
   default:
@@ -19,8 +22,11 @@ stages:
 
 provider:
   name: aws
-  runtime: nodejs20.x
-  # domain: auth.pepcut.com
+  runtime: nodejs24.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  httpApi:
+    disableDefaultEndpoint: false
   iam:
     role:
       statements:
@@ -49,6 +55,21 @@ functions:
 
 resources:
   Resources:
+    ApiDomainName:
+      Type: AWS::ApiGatewayV2::DomainName
+      Properties:
+        DomainName: ${self:custom.customDomain.${self:provider.stage}}
+        DomainNameConfigurations:
+          - CertificateArn: ${env:ACM_CERTIFICATE_ARN}
+            EndpointType: REGIONAL
+    
+    ApiMapping:
+      Type: AWS::ApiGatewayV2::ApiMapping
+      Properties:
+        ApiId: !Ref HttpApi
+        DomainName: !Ref ApiDomainName
+        Stage: $default
+    
     UsersTable:
       Type: AWS::DynamoDB::Table
       Properties:
@@ -60,3 +81,19 @@ resources:
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:tableName}
+  Outputs:
+    HttpApiId:
+      Value: !Ref HttpApi
+      Export:
+        Name: pepcut-${self:provider.stage}-api-gateway-id
+    
+    ApiDomainName:
+      Value: !Ref ApiDomainName
+      Export:
+        Name: pepcut-${self:provider.stage}-api-domain-name
+    
+    ApiDomainTarget:
+      Value: !GetAtt ApiDomainName.RegionalDomainName
+      Export:
+        Name: pepcut-${self:provider.stage}-api-domain-target
+      Description: Use this as CNAME target in Cloudflare DNS
