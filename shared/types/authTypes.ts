@@ -5,6 +5,7 @@ export interface User {
   email: string;
   password: string;
   oldPasswords: string[];
+  workspaces?: string[];
   lastLogin?: string;
   otp?: string;
   forgotPasswordToken?: string;

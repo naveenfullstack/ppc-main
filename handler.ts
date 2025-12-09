@@ -2,9 +2,11 @@ import express, { Request, Response } from "express";
 import serverless from "serverless-http";
 import cors from "cors";
 import { validateHeaders } from "./shared/middleware/header";
+import { authenticateToken } from "./shared/middleware/auth";
 
 // Import routes
 import authRoutes from "./routes/auth/handler";
+import workspaceRoutes from "./routes/workspace/handler";
 
 const app = express();
 
@@ -20,6 +22,7 @@ app.use(express.json());
 
 // Route handlers
 app.use("/auth", validateHeaders, authRoutes);
+app.use("/auth/workplaces", validateHeaders, authenticateToken, workspaceRoutes);
 
 app.use((_req: Request, res: Response) => {
     return res.status(404).json({

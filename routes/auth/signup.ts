@@ -55,6 +55,7 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
         email,
         password: hashedPassword,
         oldPasswords: [],
+        workspaces: [],
         createdAt: timestamp,
         lastUpdated: timestamp,
         newAccount: true,
@@ -76,6 +77,7 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
       message: 'User created successfully',
       token,
       user: sanitizeUser(newUser),
+      workspaces: [],
     });
   } catch (error) {
     console.error('Error in signup:', error);

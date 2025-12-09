@@ -86,6 +86,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         email,
         password: '', // Empty password for Google auth users
         oldPasswords: [],
+        workspaces: [],
         createdAt: timestamp,
         lastUpdated: timestamp,
         lastLogin: timestamp,
@@ -111,6 +112,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         message: 'User created successfully',
         token,
         user: sanitizeUser(newUser),
+        workspaces: [],
       });
     }
   } catch (error) {

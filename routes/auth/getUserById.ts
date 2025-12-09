@@ -24,8 +24,10 @@ export const getUserById = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    const user = result.Item as User;
+
     res.json({
-      user: sanitizeUser(result.Item as User),
+      user: sanitizeUser(user),
     });
   } catch (error) {
     console.error('Error in getUserById:', error);
