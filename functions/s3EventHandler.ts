@@ -1,6 +1,6 @@
 import { S3Event } from "aws-lambda";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, HeadObjectCommand } from "@aws-sdk/client-s3";
 
 const dynamoClient = new DynamoDBClient({
@@ -13,7 +13,6 @@ const s3Client = new S3Client({
 });
 
 const ASSETS_TABLE = process.env.ASSETS_TABLE || "";
-const S3_BUCKET = process.env.S3_BUCKET_NAME || "";
 
 export const handler = async (event: S3Event): Promise<void> => {
     console.log("S3 Event received:", JSON.stringify(event, null, 2));
@@ -22,6 +21,7 @@ export const handler = async (event: S3Event): Promise<void> => {
         try {
             const bucket = record.s3.bucket.name;
             const key = decodeURIComponent(record.s3.object.key.replace(/\+/g, " "));
+            const eventName = record.eventName;
 
             // Only process files in the assets/ folder
             if (!key.startsWith("assets/")) {
@@ -29,7 +29,31 @@ export const handler = async (event: S3Event): Promise<void> => {
                 continue;
             }
 
-            console.log(`Processing S3 object: ${bucket}/${key}`);
+            // Handle ObjectRemoved events
+            if (eventName.startsWith("ObjectRemoved:")) {
+                // Extract assetId from key (assuming format: assets/{assetId}.{ext})
+                const assetId = key.split("/").pop()?.split(".")[0] || "";
+
+                if (!assetId) {
+                    console.log(`Could not extract assetId from key: ${key}`);
+                    continue;
+                }
+
+                // Delete from DynamoDB
+                const deleteParams = {
+                    TableName: ASSETS_TABLE,
+                    Key: {
+                        assetId,
+                    },
+                };
+
+                await dynamoDbClient.send(new DeleteCommand(deleteParams));
+                console.log(`Successfully deleted asset from DynamoDB: ${assetId}`);
+                continue;
+            }
+
+            // Handle ObjectCreated events
+            console.log(`Processing creation of S3 object: ${bucket}/${key}`);
 
             // Get object metadata
             const headCommand = new HeadObjectCommand({
