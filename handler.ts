@@ -7,6 +7,7 @@ import { authenticateToken } from "./shared/middleware/auth";
 // Import routes
 import authRoutes from "./routes/auth/handler";
 import workspaceRoutes from "./routes/workspace/handler";
+import sharedRoutes from "./routes/shared/handler";
 
 const app = express();
 
@@ -21,8 +22,9 @@ app.use(cors({
 app.use(express.json());
 
 // Route handlers
-app.use("/auth", validateHeaders, authRoutes);
-app.use("/auth/workplaces", validateHeaders, authenticateToken, workspaceRoutes);
+app.use("/main/auth", validateHeaders, authRoutes);
+app.use("/main/workplaces", validateHeaders, authenticateToken, workspaceRoutes);
+app.use("/main/shared", validateHeaders, authenticateToken, sharedRoutes);
 
 app.use((_req: Request, res: Response) => {
     return res.status(404).json({

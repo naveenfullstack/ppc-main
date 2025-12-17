@@ -28,15 +28,15 @@ export const deleteWorkspace = async (req: Request, res: Response) => {
 
         const existingWorkspace = await dynamoDbClient.send(new GetCommand(getParams));
 
-        if (!existingWorkspace.Item) {
-            return res.status(404).json({ error: "Workspace not found" });
-        }
+    if (!existingWorkspace.Item) {
+      return res.status(404).json({ error: "Workspace not found" });
+    }
 
-        if (existingWorkspace.Item.userId !== userId) {
-            return res.status(403).json({ error: "Forbidden - You don't have permission to delete this workspace" });
-        }
-
-        // Delete the workspace
+    // Check if user is a super admin of this workspace
+    const superAdmins = existingWorkspace.Item.superAdmins || [];
+    if (!superAdmins.includes(userId)) {
+      return res.status(403).json({ error: "Forbidden - You don't have permission to delete this workspace" });
+    }        // Delete the workspace
         const deleteParams = {
             TableName: WORKSPACE_TABLE,
             Key: { workspaceId: id },

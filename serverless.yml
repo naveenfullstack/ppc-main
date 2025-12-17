@@ -11,6 +11,7 @@ plugins:
 custom:
   serverless-offline:
     httpPort: 3001
+    lambdaTimeout: 60
   customDomain:
     dev: dev.api.pepcut.com
     prod: api.pepcut.com
@@ -20,6 +21,7 @@ stages:
     params:
       tableName: "users-${sls:stage}"
       workspaceTableName: "workspace-${sls:stage}"
+      assetsTableName: "pepcut-assets-${sls:stage}"
 
 provider:
   name: aws
@@ -42,9 +44,21 @@ provider:
           Resource:
             - Fn::GetAtt: [UsersTable, Arn]
             - Fn::GetAtt: [WorkspaceTable, Arn]
+            - Fn::GetAtt: [AssetsTable, Arn]
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+            - s3:DeleteObject
+          Resource:
+            - Fn::Sub: "arn:aws:s3:::${AssetsBucket}/*"
   environment:
     USERS_TABLE: ${param:tableName}
     WORKSPACE_TABLE: ${param:workspaceTableName}
+    ASSETS_TABLE: ${param:assetsTableName}
+    S3_BUCKET_NAME: !Ref AssetsBucket
+    # S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
+    REGION: ${self:provider.region}
     JWT_SECRET: ${env:JWT_SECRET}
     JWT_EXPIRES_IN: ${env:JWT_EXPIRES_IN}
     REQUIRED_API_KEY: ${env:REQUIRED_API_KEY}
@@ -55,6 +69,17 @@ functions:
     handler: handler.handler
     events:
       - httpApi: "*"
+  
+  s3EventHandler:
+    handler: functions/s3EventHandler.handler
+    timeout: 60
+    events:
+      - s3:
+          bucket: pepcut-assets-${self:provider.stage}-${aws:accountId}
+          event: s3:ObjectCreated:*
+          rules:
+            - prefix: assets/
+          existing: true
 
 resources:
   Resources:
@@ -105,6 +130,54 @@ resources:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:workspaceTableName}
+    
+    AssetsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: assetId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: assetId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:assetsTableName}
+    
+    AssetsBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: pepcut-assets-${self:provider.stage}-${aws:accountId}
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: false
+          BlockPublicPolicy: false
+          IgnorePublicAcls: false
+          RestrictPublicBuckets: false
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders:
+                - "*"
+              AllowedMethods:
+                - GET
+                - PUT
+                - POST
+                - DELETE
+                - HEAD
+              AllowedOrigins:
+                - "*"
+              MaxAge: 3000
+    
+    AssetsBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref AssetsBucket
+        PolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action:
+                - s3:GetObject
+              Resource:
+                - Fn::Sub: "arn:aws:s3:::${AssetsBucket}/*"
   Outputs:
     HttpApiId:
       Value: !Ref HttpApi
@@ -121,3 +194,9 @@ resources:
       Export:
         Name: pepcut-${self:provider.stage}-api-domain-target
       Description: Use this as CNAME target in Cloudflare DNS
+    
+    AssetsBucketName:
+      Value: !Ref AssetsBucket
+      Export:
+        Name: pepcut-${self:provider.stage}-assets-bucket
+      Description: S3 bucket for storing assets

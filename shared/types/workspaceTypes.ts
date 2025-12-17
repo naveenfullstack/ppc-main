@@ -1,6 +1,6 @@
 export interface Workspace {
   workspaceId: string;
-  userId: string; // User who created the workspace
+  superAdmins: string[]; // Array of user IDs who are super admins
   logo?: string; // URL or base64 encoded image
   companyName: string;
   businessType: string;
@@ -11,6 +11,9 @@ export interface Workspace {
   primaryContactNumber: string;
   secondaryContactNumber?: string;
   googleMapsURL?: string;
+  billingDate: string;
+  billingID: string;
+  planID: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -26,6 +29,9 @@ export interface CreateWorkspaceInput {
   primaryContactNumber: string;
   secondaryContactNumber?: string;
   googleMapsURL?: string;
+  billingDate?: string;
+  billingID: string;
+  planID: string;
 }
 
 export interface UpdateWorkspaceInput {
@@ -39,4 +45,8 @@ export interface UpdateWorkspaceInput {
   primaryContactNumber?: string;
   secondaryContactNumber?: string;
   googleMapsURL?: string;
+  billingDate?: string;
+  billingID?: string;
+  planID?: string;
+  superAdmins?: string[];
 }

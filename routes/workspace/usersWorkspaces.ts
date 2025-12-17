@@ -66,8 +66,9 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
                 return res.status(404).json({ error: "Workspace not found" });
             }
 
-            // Check if the workspace belongs to the user
-            if (result.Item.userId !== userId) {
+            // Check if the user is a super admin of this workspace
+            const superAdmins = result.Item.superAdmins || [];
+            if (!superAdmins.includes(userId)) {
                 return res.status(403).json({ error: "Forbidden - You don't have permission to access this workspace" });
             }
 
@@ -92,8 +93,11 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
         const result = await dynamoDbClient.send(new BatchGetCommand(params));
         const items = result.Responses?.[WORKSPACE_TABLE] || [];
 
-        // Filter out workspaces that don't belong to the user
-        const userWorkspaces = items.filter(item => item.userId === userId);
+        // Filter workspaces where user is a super admin
+        const userWorkspaces = items.filter(item => {
+            const superAdmins = item.superAdmins || [];
+            return superAdmins.includes(userId);
+        });
 
         if (userWorkspaces.length === 0) {
             return res.status(404).json({ error: "No workspaces found or you don't have permission to access them" });

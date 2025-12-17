@@ -29,22 +29,28 @@ export const createWorkspace = async (req: Request, res: Response) => {
       primaryContactNumber,
       secondaryContactNumber,
       googleMapsURL,
+      billingDate,
+      billingID,
+      planID,
     }: CreateWorkspaceInput = req.body;
 
     // Validate required fields
-    if (!companyName || !businessType || !industry || !country || !address || !primaryContactNumber) {
+    if (!companyName || !businessType || !industry || !country || !address || !primaryContactNumber || !billingID || !planID) {
       return res.status(400).json({
         error: "Missing required fields",
-        required: ["companyName", "businessType", "industry", "country", "address", "primaryContactNumber"]
+        required: ["companyName", "businessType", "industry", "country", "address", "primaryContactNumber", "billingID", "planID"]
       });
     }
 
     const workspaceId = uuidv4();
     const timestamp = new Date().toISOString();
 
+    // Auto-generate billingDate from current date if not provided (format: YYYY-MM-DD)
+    const autoBillingDate = billingDate || new Date().toISOString().split('T')[0];
+
     const workspace: Workspace = {
       workspaceId,
-      userId,
+      superAdmins: [userId], // Add creating user as default super admin
       logo: logo || "",
       companyName,
       businessType,
@@ -55,6 +61,9 @@ export const createWorkspace = async (req: Request, res: Response) => {
       primaryContactNumber,
       secondaryContactNumber: secondaryContactNumber || "",
       googleMapsURL: googleMapsURL || "",
+      billingDate: autoBillingDate,
+      billingID,
+      planID,
       createdAt: timestamp,
       updatedAt: timestamp,
     };
