@@ -19,26 +19,18 @@ export const createWorkspace = async (req: Request, res: Response) => {
     }
 
     const {
-      logo,
+      assetId,
       companyName,
-      businessType,
-      industry,
-      country,
-      websiteURL,
-      address,
-      primaryContactNumber,
-      secondaryContactNumber,
-      googleMapsURL,
       billingDate,
       billingID,
       planID,
     }: CreateWorkspaceInput = req.body;
 
     // Validate required fields
-    if (!companyName || !businessType || !industry || !country || !address || !primaryContactNumber || !billingID || !planID) {
+    if (!companyName || !billingID || !planID) {
       return res.status(400).json({
         error: "Missing required fields",
-        required: ["companyName", "businessType", "industry", "country", "address", "primaryContactNumber", "billingID", "planID"]
+        required: ["companyName", "billingID", "planID"]
       });
     }
 
@@ -51,16 +43,8 @@ export const createWorkspace = async (req: Request, res: Response) => {
     const workspace: Workspace = {
       workspaceId,
       superAdmins: [userId], // Add creating user as default super admin
-      logo: logo || "",
+      assetId: assetId || "",
       companyName,
-      businessType,
-      industry,
-      country,
-      websiteURL: websiteURL || "",
-      address,
-      primaryContactNumber,
-      secondaryContactNumber: secondaryContactNumber || "",
-      googleMapsURL: googleMapsURL || "",
       billingDate: autoBillingDate,
       billingID,
       planID,

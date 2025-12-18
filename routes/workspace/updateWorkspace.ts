@@ -47,16 +47,8 @@ export const updateWorkspace = async (req: Request, res: Response) => {
         const expressionAttributeValues: Record<string, any> = {};
 
         const allowedFields = [
-            "logo",
+            "assetId",
             "companyName",
-            "businessType",
-            "industry",
-            "country",
-            "websiteURL",
-            "address",
-            "primaryContactNumber",
-            "secondaryContactNumber",
-            "googleMapsURL",
             "billingDate",
             "billingID",
             "planID",
