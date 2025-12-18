@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { User, LoginRequest } from '../../shared/types/authTypes';
 import { generateToken } from '../../shared/utils/jwt';
 import { sanitizeUser } from '../../shared/utils/user';
+import { generateSignedUrl } from '../../shared/utils/s3';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -60,10 +61,27 @@ const USERS_TABLE = process.env.USERS_TABLE;export const login = async (req: Req
         // Generate JWT token
         const token = generateToken(user.userId, user.email);
 
+        // Generate signed URL for profile image if assetId exists
+        let assetUrl = null;
+        if (user.assetId) {
+            console.log(`Generating asset URL for user ${user.userId}, assetId: ${user.assetId}`);
+            assetUrl = await generateSignedUrl(user.assetId, 7200); // 2 hours
+            console.log(`Asset URL generated: ${assetUrl ? 'Success' : 'Failed (null)'}`);
+        }
+
+        const sanitizedUser = sanitizeUser({ ...user, lastLogin: timestamp });
+
+        const responseUser = {
+            ...sanitizedUser,
+            assetUrl: assetUrl,
+        };
+
+        console.log('Response user object:', JSON.stringify(responseUser, null, 2));
+
         res.json({
             message: 'Login successful',
             token,
-            user: sanitizeUser({ ...user, lastLogin: timestamp }),
+            user: responseUser,
         });
     } catch (error) {
         console.error('Error in login:', error);

@@ -3,6 +3,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { User } from '../../shared/types/authTypes';
 import { sanitizeUser } from '../../shared/utils/user';
+import { generateSignedUrl } from '../../shared/utils/s3';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -10,7 +11,12 @@ const USERS_TABLE = process.env.USERS_TABLE;
 
 export const getUserById = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { userId } = req.params;
+    const userId = (req as any).userId; // Set by auth middleware
+
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized - userId not found' });
+      return;
+    }
 
     const result = await docClient.send(
       new GetCommand({
@@ -26,8 +32,19 @@ export const getUserById = async (req: Request, res: Response): Promise<void> =>
 
     const user = result.Item as User;
 
+    // Generate signed URL for profile image if assetId exists
+    let assetUrl = null;
+    if (user.assetId) {
+      assetUrl = await generateSignedUrl(user.assetId, 7200); // 2 hours
+    }
+
+    const sanitizedUser = sanitizeUser(user);
+
     res.json({
-      user: sanitizeUser(user),
+      user: {
+        ...sanitizedUser,
+        assetUrl,
+      },
     });
   } catch (error) {
     console.error('Error in getUserById:', error);

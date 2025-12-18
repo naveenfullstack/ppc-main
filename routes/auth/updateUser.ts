@@ -1,9 +1,10 @@
 import { Request, Response } from 'express';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import bcrypt from 'bcryptjs';
 import { User, UpdateUserRequest } from '../../shared/types/authTypes';
 import { sanitizeUser } from '../../shared/utils/user';
+import { generateSignedUrl } from '../../shared/utils/s3';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -11,8 +12,13 @@ const USERS_TABLE = process.env.USERS_TABLE;
 
 export const updateUser = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { userId } = req.params;
+    const userId = (req as any).userId; // Set by auth middleware
     const updates: UpdateUserRequest = req.body;
+
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized - userId not found' });
+      return;
+    }
 
     // Check if user exists
     const existingUser = await docClient.send(
@@ -47,13 +53,57 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       expressionAttributeValues[':lastName'] = updates.lastName;
     }
 
-    if (updates.email) {
+    if (updates.assetId !== undefined) {
+      updateExpression += ', assetId = :assetId';
+      expressionAttributeValues[':assetId'] = updates.assetId;
+    }
+
+    // Handle email update - check if new email already exists
+    if (updates.email && updates.email !== user.email) {
+      // Check if new email already exists
+      const emailCheckResult = await docClient.send(
+        new ScanCommand({
+          TableName: USERS_TABLE!,
+          FilterExpression: 'email = :email',
+          ExpressionAttributeValues: {
+            ':email': updates.email,
+          },
+        })
+      );
+
+      if (emailCheckResult.Items && emailCheckResult.Items.length > 0) {
+        res.status(409).json({
+          error: 'Email already exists',
+          message: 'This email address is already associated with another account'
+        });
+        return;
+      }
+
       updateExpression += ', email = :email';
       expressionAttributeValues[':email'] = updates.email;
     }
 
-    // Handle password update
+    // Handle password update - requires current password verification
     if (updates.password) {
+      // Check if currentPassword is provided
+      if (!updates.currentPassword) {
+        res.status(400).json({
+          error: 'Current password required',
+          message: 'Please provide your current password to change it'
+        });
+        return;
+      }
+
+      // Verify current password
+      const isPasswordValid = await bcrypt.compare(updates.currentPassword, user.password);
+      if (!isPasswordValid) {
+        res.status(401).json({
+          error: 'Invalid current password',
+          message: 'The current password you provided is incorrect'
+        });
+        return;
+      }
+
       const hashedPassword = await bcrypt.hash(updates.password, 10);
       updateExpression += ', #password = :password, oldPasswords = :oldPasswords';
       expressionAttributeValues[':password'] = hashedPassword;
@@ -86,9 +136,22 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       })
     );
 
+    const updatedUserData = updatedUser.Item as User;
+
+    // Generate signed URL for profile image if assetId exists
+    let assetUrl = null;
+    if (updatedUserData.assetId) {
+      assetUrl = await generateSignedUrl(updatedUserData.assetId, 7200); // 2 hours
+    }
+
+    const sanitizedUser = sanitizeUser(updatedUserData);
+
     res.json({
       message: 'User updated successfully',
-      user: sanitizeUser(updatedUser.Item as User),
+      user: {
+        ...sanitizedUser,
+        assetUrl,
+      },
     });
   } catch (error) {
     console.error('Error in updateUser:', error);

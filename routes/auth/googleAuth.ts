@@ -5,6 +5,7 @@ import { randomUUID } from 'crypto';
 import { User } from '../../shared/types/authTypes';
 import { generateToken } from '../../shared/utils/jwt';
 import { sanitizeUser } from '../../shared/utils/user';
+import { generateSignedUrl } from '../../shared/utils/s3';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -39,9 +40,9 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       const user = result.Items[0] as User;
 
       // Update last login and profile image if changed
-      const updateExpression = 'SET lastLogin = :lastLogin, lastUpdated = :lastUpdated' + 
+      const updateExpression = 'SET lastLogin = :lastLogin, lastUpdated = :lastUpdated' +
         (profileImage && profileImage !== user.profileImage ? ', profileImage = :profileImage' : '');
-      
+
       const expressionAttributeValues: any = {
         ':lastLogin': timestamp,
         ':lastUpdated': timestamp,
@@ -70,10 +71,21 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       // Generate JWT token
       const token = generateToken(user.userId, user.email);
 
+      // Generate signed URL for profile image if assetId exists
+      let assetUrl = null;
+      if (updatedUser.assetId) {
+        assetUrl = await generateSignedUrl(updatedUser.assetId, 7200); // 2 hours
+      }
+
+      const sanitizedUser = sanitizeUser(updatedUser);
+
       res.json({
         message: 'Login successful',
         token,
-        user: sanitizeUser(updatedUser),
+        user: {
+          ...sanitizedUser,
+          assetUrl: assetUrl,
+        },
       });
     } else {
       // User doesn't exist - perform signup
@@ -94,7 +106,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         profileImage: profileImage || '',
         newAccount: true,
         isBlocked: false,
-        isGoogleAuth : true
+        isGoogleAuth: true
       };
 
       // Save to DynamoDB
@@ -108,10 +120,21 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       // Generate JWT token
       const token = generateToken(userId, email);
 
+      // Generate signed URL for profile image if assetId exists
+      let assetUrl = null;
+      if (newUser.assetId) {
+        assetUrl = await generateSignedUrl(newUser.assetId, 7200); // 2 hours
+      }
+
+      const sanitizedUser = sanitizeUser(newUser);
+
       res.status(201).json({
         message: 'User created successfully',
         token,
-        user: sanitizeUser(newUser),
+        user: {
+          ...sanitizedUser,
+          assetUrl: assetUrl,
+        },
         workspaces: [],
       });
     }

@@ -12,7 +12,8 @@ export interface User {
   createdAt: string;
   lastUpdated: string;
   googleAuth?: boolean;
-  profileImage?: string;
+  profileImage?: string; // Legacy field for Google profile images
+  assetId?: string; // Asset ID for custom uploaded profile images
   newAccount?: boolean;
   isBlocked?: boolean;
   isGoogleAuth?: boolean;
@@ -35,6 +36,8 @@ export interface UpdateUserRequest {
   lastName?: string;
   email?: string;
   password?: string;
+  currentPassword?: string; // Required when changing password
+  assetId?: string; // Asset ID for profile image
 }
 
 export interface JWTPayload {

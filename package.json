@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "dev": "dotenv -e .env -- serverless offline",
-    "dev:watch": "nodemon --exec \"dotenv -e .env -- serverless offline\" --ext ts,js,json --watch .",
-    "deploy": "dotenv -e .env -- serverless deploy",
-    "deploy:dev": "dotenv -e .env -- serverless deploy --stage dev",
-    "deploy:prod": "dotenv -e .env -- serverless deploy --stage prod",
-    "remove": "serverless remove"
+    "dev": "dotenv -e .env -- node_modules\\.bin\\serverless offline",
+    "dev:watch": "nodemon --exec \"dotenv -e .env -- node_modules\\.bin\\serverless offline\" --ext ts,js,json --watch .",
+    "deploy": "dotenv -e .env -- node_modules\\.bin\\serverless deploy",
+    "deploy:dev": "dotenv -e .env -- node_modules\\.bin\\serverless deploy --stage dev",
+    "deploy:prod": "dotenv -e .env -- node_modules\\.bin\\serverless deploy --stage prod",
+    "remove": "node_modules\\.bin\\serverless remove"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.585.0",
@@ -16,6 +16,7 @@
     "@aws-sdk/lib-dynamodb": "^3.585.0",
     "@aws-sdk/s3-request-presigner": "^3.954.0",
     "@types/multer": "^2.0.0",
+    "ajv": "^8.17.1",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "express": "^4.19.2",
@@ -35,6 +36,7 @@
     "dotenv-cli": "^7.4.2",
     "esbuild": "^0.24.0",
     "nodemon": "^3.1.7",
+    "serverless": "^4.29.0",
     "serverless-esbuild": "^1.52.0",
     "serverless-offline": "^14.4.0",
     "ts-node": "^10.9.2",

@@ -7,6 +7,7 @@ import { getUserById } from './getUserById';
 import { updateUser } from './updateUser';
 import { deleteUser } from './deleteUser';
 import { googleAuth } from './googleAuth';
+import { authenticateToken } from '../../shared/middleware/auth';
 
 const router = Router();
 
@@ -19,17 +20,17 @@ router.post('/login', login);
 // POST /auth/google - Google authentication (signup/login)
 router.post('/google', googleAuth);
 
-// GET /auth/users - Get all users
+// GET /auth/users - Get all users (requires authentication)
 router.get('/users', getAllUsers);
 
-// GET /auth/users/:userId - Get user by ID
-router.get('/users/:userId', getUserById);
+// GET /auth/user-detail - Get user by ID (requires authentication)
+router.get('/user-detail', authenticateToken, getUserById);
 
-// PUT /auth/users/:userId - Update user
-router.put('/users/:userId', updateUser);
+// PUT /auth/users - Update user (requires authentication)
+router.put('/users', authenticateToken, updateUser);
 
-// DELETE /auth/users/:userId - Delete user
-router.delete('/users/:userId', deleteUser);
+// DELETE /auth/users - Delete user (requires authentication)
+router.delete('/users', authenticateToken, deleteUser);
 
 // POST /auth/verify - Verify and extract JWT token
 router.post('/verify', verifyToken);

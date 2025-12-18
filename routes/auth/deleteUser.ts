@@ -8,7 +8,12 @@ const USERS_TABLE = process.env.USERS_TABLE;
 
 export const deleteUser = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { userId } = req.params;
+        const userId = (req as any).userId; // Set by auth middleware
+
+        if (!userId) {
+            res.status(401).json({ error: 'Unauthorized - userId not found' });
+            return;
+        }
 
         // Check if user exists
         const existingUser = await docClient.send(
