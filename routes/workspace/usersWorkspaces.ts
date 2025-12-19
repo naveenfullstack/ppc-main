@@ -9,6 +9,14 @@ const dynamoDbClient = DynamoDBDocumentClient.from(client);
 const WORKSPACE_TABLE = process.env.WORKSPACE_TABLE || "";
 const USERS_TABLE = process.env.USERS_TABLE || "";
 
+// Helper function to check if a string is a valid assetId (not a URL)
+const isValidAssetId = (assetId: string | null | undefined): boolean => {
+    if (!assetId || typeof assetId !== 'string') return false;
+    // Check if it's a URL
+    if (assetId.startsWith('http://') || assetId.startsWith('https://')) return false;
+    return true;
+};
+
 // Get all workspaces (not filtered by user)
 export const getUserWorkspaces = async (req: Request, res: Response) => {
     try {
@@ -54,18 +62,67 @@ export const getUserWorkspaces = async (req: Request, res: Response) => {
         const result = await dynamoDbClient.send(new BatchGetCommand(params));
         const workspaces = result.Responses?.[WORKSPACE_TABLE] || [];
 
-        // Add assetUrl to each workspace using the shared utility
-        const workspacesWithAssets = await attachSignedUrls(
-            workspaces,
-            'assetId',
-            'assetUrl',
-            7200 // 2 hours
+        // Add assetUrl to each workspace that has a valid assetId
+        const workspacesWithAssets = await Promise.all(
+            workspaces.map(async (workspace: any) => {
+                if (isValidAssetId(workspace.assetId)) {
+                    try {
+                        const withUrl = await attachSignedUrls(
+                            workspace,
+                            'assetId',
+                            'assetUrl',
+                            7200
+                        );
+                        return withUrl;
+                    } catch (error) {
+                        console.error(`Failed to generate signed URL for workspace ${workspace.workspaceId}:`, error);
+                        return { ...workspace, assetUrl: null };
+                    }
+                }
+                return { ...workspace, assetUrl: null };
+            })
+        );
+
+        // Enrich superAdmins with user data
+        const enrichedWorkspaces = await Promise.all(
+            workspacesWithAssets.map(async (workspace: any) => {
+                const superAdminIds = workspace.superAdmins || [];
+
+                if (superAdminIds.length === 0) {
+                    return { ...workspace, superAdmins: [] };
+                }
+
+                // Fetch all super admin users
+                const userKeys = superAdminIds.map((userId: string) => ({ userId }));
+                const userParams = {
+                    RequestItems: {
+                        [USERS_TABLE]: {
+                            Keys: userKeys,
+                        },
+                    },
+                };
+
+                const userResult = await dynamoDbClient.send(new BatchGetCommand(userParams));
+                const users = userResult.Responses?.[USERS_TABLE] || [];
+
+                // Map users to required fields
+                const enrichedSuperAdmins = users.map((user: any) => ({
+                    userId: user.userId,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    profileImage: user.profileImage,
+                    createdAt: user.createdAt,
+                }));
+
+                return { ...workspace, superAdmins: enrichedSuperAdmins };
+            })
         );
 
         return res.status(200).json({
             message: "Workspaces retrieved successfully",
-            workspaces: workspacesWithAssets,
-            count: Array.isArray(workspacesWithAssets) ? workspacesWithAssets.length : 0,
+            workspaces: enrichedWorkspaces,
+            count: Array.isArray(enrichedWorkspaces) ? enrichedWorkspaces.length : 0,
         });
     } catch (error) {
         console.error("Error retrieving workspaces:", error);
@@ -99,7 +156,7 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
         const userResult = await dynamoDbClient.send(new GetCommand(userParams));
 
         if (!userResult.Item) {
-            return res.status(404).json({ error: "User not found" });
+            return res.status(404).json({ error: "This not found" });
         }
 
         const userWorkspaceIds = userResult.Item.workspaces || [];
@@ -131,17 +188,59 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
                 return res.status(404).json({ error: "Workspace not found" });
             }
 
-            // Add assetUrl to workspace using the shared utility
-            const workspaceWithAsset = await attachSignedUrls(
-                result.Item,
-                'assetId',
-                'assetUrl',
-                7200 // 2 hours
-            );
+            // Add assetUrl to workspace if it has a valid assetId
+            let workspaceWithAsset = result.Item;
+            if (isValidAssetId(result.Item.assetId)) {
+                try {
+                    workspaceWithAsset = await attachSignedUrls(
+                        result.Item,
+                        'assetId',
+                        'assetUrl',
+                        7200
+                    ) as any;
+                } catch (error) {
+                    console.error(`Failed to generate signed URL for workspace ${result.Item.workspaceId}:`, error);
+                    workspaceWithAsset = { ...result.Item, assetUrl: null };
+                }
+            } else {
+                workspaceWithAsset = { ...result.Item, assetUrl: null };
+            }
+
+            // Enrich superAdmins with user data
+            const superAdminIds = (workspaceWithAsset as any).superAdmins || [];
+            let enrichedSuperAdmins: any[] = [];
+
+            if (superAdminIds.length > 0) {
+                const userKeys = superAdminIds.map((userId: string) => ({ userId }));
+                const userParams = {
+                    RequestItems: {
+                        [USERS_TABLE]: {
+                            Keys: userKeys,
+                        },
+                    },
+                };
+
+                const userResult = await dynamoDbClient.send(new BatchGetCommand(userParams));
+                const users = userResult.Responses?.[USERS_TABLE] || [];
+
+                enrichedSuperAdmins = users.map((user: any) => ({
+                    userId: user.userId,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    profileImage: user.profileImage,
+                    createdAt: user.createdAt,
+                }));
+            }
+
+            const enrichedWorkspace = {
+                ...(workspaceWithAsset as any),
+                superAdmins: enrichedSuperAdmins
+            };
 
             return res.status(200).json({
                 message: "Workspace retrieved successfully",
-                workspaces: [workspaceWithAsset],
+                workspaces: [enrichedWorkspace],
                 count: 1,
             });
         }
@@ -164,18 +263,67 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
             return res.status(404).json({ error: "No workspaces found" });
         }
 
-        // Add assetUrl to each workspace using the shared utility
-        const workspacesWithAssets = await attachSignedUrls(
-            workspaces,
-            'assetId',
-            'assetUrl',
-            7200 // 2 hours
+        // Add assetUrl to each workspace that has a valid assetId
+        const workspacesWithAssets = await Promise.all(
+            workspaces.map(async (workspace: any) => {
+                if (isValidAssetId(workspace.assetId)) {
+                    try {
+                        const withUrl = await attachSignedUrls(
+                            workspace,
+                            'assetId',
+                            'assetUrl',
+                            7200
+                        );
+                        return withUrl;
+                    } catch (error) {
+                        console.error(`Failed to generate signed URL for workspace ${workspace.workspaceId}:`, error);
+                        return { ...workspace, assetUrl: null };
+                    }
+                }
+                return { ...workspace, assetUrl: null };
+            })
+        );
+
+        // Enrich superAdmins with user data
+        const enrichedWorkspaces = await Promise.all(
+            (Array.isArray(workspacesWithAssets) ? workspacesWithAssets : [workspacesWithAssets]).map(async (workspace: any) => {
+                const superAdminIds = workspace.superAdmins || [];
+
+                if (superAdminIds.length === 0) {
+                    return { ...workspace, superAdmins: [] };
+                }
+
+                // Fetch all super admin users
+                const userKeys = superAdminIds.map((userId: string) => ({ userId }));
+                const userParams = {
+                    RequestItems: {
+                        [USERS_TABLE]: {
+                            Keys: userKeys,
+                        },
+                    },
+                };
+
+                const userResult = await dynamoDbClient.send(new BatchGetCommand(userParams));
+                const users = userResult.Responses?.[USERS_TABLE] || [];
+
+                // Map users to required fields
+                const enrichedSuperAdmins = users.map((user: any) => ({
+                    userId: user.userId,
+                    firstName: user.firstName,
+                    lastName: user.lastName,
+                    email: user.email,
+                    profileImage: user.profileImage,
+                    createdAt: user.createdAt,
+                }));
+
+                return { ...workspace, superAdmins: enrichedSuperAdmins };
+            })
         );
 
         return res.status(200).json({
             message: "Workspaces retrieved successfully",
-            workspaces: workspacesWithAssets,
-            count: Array.isArray(workspacesWithAssets) ? workspacesWithAssets.length : 0,
+            workspaces: enrichedWorkspaces,
+            count: Array.isArray(enrichedWorkspaces) ? enrichedWorkspaces.length : 0,
             requested: workspaceIds.length,
             accessible: validWorkspaceIds.length,
         });
