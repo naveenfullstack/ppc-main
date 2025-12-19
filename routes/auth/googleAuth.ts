@@ -74,7 +74,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       // Generate signed URL for profile image if assetId exists
       let assetUrl = null;
       if (updatedUser.assetId) {
-        assetUrl = await generateSignedUrl(updatedUser.assetId, 7200); // 2 hours
+        assetUrl = await generateSignedUrl(updatedUser.assetId, 604800); // 7 days
       }
 
       const sanitizedUser = sanitizeUser(updatedUser);
@@ -123,7 +123,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       // Generate signed URL for profile image if assetId exists
       let assetUrl = null;
       if (newUser.assetId) {
-        assetUrl = await generateSignedUrl(newUser.assetId, 7200); // 2 hours
+        assetUrl = await generateSignedUrl(newUser.assetId, 604800); // 7 days
       }
 
       const sanitizedUser = sanitizeUser(newUser);

@@ -65,7 +65,7 @@ const USERS_TABLE = process.env.USERS_TABLE;export const login = async (req: Req
         let assetUrl = null;
         if (user.assetId) {
             console.log(`Generating asset URL for user ${user.userId}, assetId: ${user.assetId}`);
-            assetUrl = await generateSignedUrl(user.assetId, 7200); // 2 hours
+            assetUrl = await generateSignedUrl(user.assetId, 604800); // 7 days
             console.log(`Asset URL generated: ${assetUrl ? 'Success' : 'Failed (null)'}`);
         }
 
