@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { User, UpdateUserRequest } from '../../shared/types/authTypes';
 import { sanitizeUser } from '../../shared/utils/user';
 import { generateSignedUrl } from '../../shared/utils/s3';
+import { invalidateUserCache, invalidateAllUsersCache } from '../../shared/utils/cache';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -145,6 +146,10 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
     }
 
     const sanitizedUser = sanitizeUser(updatedUserData);
+
+    // Invalidate cache after user update
+    invalidateUserCache(userId);
+    invalidateAllUsersCache();
 
     res.json({
       message: 'User updated successfully',

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { invalidateUserCache, invalidateAllUsersCache } from '../../shared/utils/cache';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -35,6 +36,10 @@ export const deleteUser = async (req: Request, res: Response): Promise<void> => 
                 Key: { userId },
             })
         );
+
+        // Invalidate cache after user deletion
+        invalidateUserCache(userId);
+        invalidateAllUsersCache();
 
         res.json({
             message: 'User deleted successfully',

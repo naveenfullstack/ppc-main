@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, DeleteCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { invalidateWorkspaceCache } from "../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -79,6 +80,10 @@ export const deleteWorkspace = async (req: Request, res: Response) => {
                 await dynamoDbClient.send(new UpdateCommand(updateUserParams));
                 console.log(`Removed workspace ${id} from user ${user.userId}`);
             }
+
+            // Invalidate cache for all affected users
+            const affectedUserIds = usersWithWorkspace.map((u: any) => u.userId);
+            invalidateWorkspaceCache(id, affectedUserIds);
         } catch (userUpdateError) {
             console.error("Error removing workspace from users:", userUpdateError);
             // Don't fail the request if user update fails, workspace is already deleted

@@ -3,6 +3,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { CreateWorkspaceInput, Workspace } from "../../shared/types/workspaceTypes";
+import { invalidateWorkspaceCache } from "../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -96,7 +97,8 @@ export const createWorkspace = async (req: Request, res: Response) => {
       console.error("Error updating user workspaces:", userUpdateError);
       // Don't fail the request if user update fails, workspace is already created
     }
-
+    // Invalidate cache after workspace creation
+    invalidateWorkspaceCache(workspaceId, [userId]);
     return res.status(201).json({
       message: "Workspace created successfully",
       workspace,

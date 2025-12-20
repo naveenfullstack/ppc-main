@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import { User, SignupRequest } from '../../shared/types/authTypes';
 import { generateToken } from '../../shared/utils/jwt';
 import { sanitizeUser } from '../../shared/utils/user';
+import { invalidateAllUsersCache } from '../../shared/utils/cache';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -72,6 +73,9 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
 
     // Generate JWT token
     const token = generateToken(userId, email);
+
+    // Invalidate all users cache after signup
+    invalidateAllUsersCache();
 
     res.status(201).json({
       message: 'User created successfully',

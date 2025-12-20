@@ -4,6 +4,7 @@ import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { User } from '../../shared/types/authTypes';
 import { sanitizeUser } from '../../shared/utils/user';
 import { generateSignedUrl } from '../../shared/utils/s3';
+import { cache, cacheKeys } from '../../shared/utils/cache';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -17,6 +18,16 @@ export const getUserById = async (req: Request, res: Response): Promise<void> =>
       res.status(401).json({ error: 'Unauthorized - userId not found' });
       return;
     }
+
+    // Check cache first
+    const cacheKey = cacheKeys.user(userId);
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      console.log(`Cache HIT: ${cacheKey}`);
+      res.json(cached);
+      return;
+    }
+    console.log(`Cache MISS: ${cacheKey}`);
 
     const result = await docClient.send(
       new GetCommand({
@@ -40,12 +51,17 @@ export const getUserById = async (req: Request, res: Response): Promise<void> =>
 
     const sanitizedUser = sanitizeUser(user);
 
-    res.json({
+    const response = {
       user: {
         ...sanitizedUser,
         assetUrl,
       },
-    });
+    };
+
+    // Cache the response
+    cache.set(cacheKey, response);
+
+    res.json(response);
   } catch (error) {
     console.error('Error in getUserById:', error);
     res.status(500).json({ error: 'Could not retrieve user' });
