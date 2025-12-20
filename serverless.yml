@@ -189,10 +189,33 @@ resources:
         Bucket: !Ref AssetsBucket
         PolicyDocument:
           Statement:
-            - Effect: Allow
+            # Allow read/write ONLY from specified domains via Referer check
+            - Sid: AllowFromSpecificDomains
+              Effect: Allow
               Principal: "*"
               Action:
                 - s3:GetObject
+                - s3:PutObject
+                - s3:DeleteObject
+              Resource:
+                - Fn::Sub: "arn:aws:s3:::${AssetsBucket}/*"
+              Condition:
+                StringLike:
+                  aws:Referer:
+                    - "http://localhost:3000/*"
+                    - "http://localhost:3001/*"
+                    - "https://dev.pepcut.com/*"
+                    - "https://pepcut.com/*"
+                    - "https://*.pepcut.com/*"
+            # Allow Lambda full access (for backend operations)
+            - Sid: AllowLambdaAccess
+              Effect: Allow
+              Principal:
+                Service: lambda.amazonaws.com
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+                - s3:DeleteObject
               Resource:
                 - Fn::Sub: "arn:aws:s3:::${AssetsBucket}/*"
   Outputs:

@@ -54,6 +54,7 @@ export const updateWorkspace = async (req: Request, res: Response) => {
             "billingID",
             "planID",
             "superAdmins",
+            "s3Url",
         ];
 
         let index = 0;

@@ -39,6 +39,7 @@ export const getAllUsers = async (_req: Request, res: Response): Promise<void> =
         }
         return {
           ...sanitizeUser(user),
+          s3Url: user.s3Url || null,
           assetUrl,
         };
       })

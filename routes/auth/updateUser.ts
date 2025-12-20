@@ -59,6 +59,11 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       expressionAttributeValues[':assetId'] = updates.assetId;
     }
 
+    if (updates.s3Url !== undefined) {
+      updateExpression += ', s3Url = :s3Url';
+      expressionAttributeValues[':s3Url'] = updates.s3Url;
+    }
+
     // Handle email update - check if new email already exists
     if (updates.email && updates.email !== user.email) {
       // Check if new email already exists

@@ -17,6 +17,7 @@ export interface User {
   newAccount?: boolean;
   isBlocked?: boolean;
   isGoogleAuth?: boolean;
+  s3Url?: string; // S3 URL for profile images
 }
 
 export interface SignupRequest {
@@ -38,6 +39,7 @@ export interface UpdateUserRequest {
   password?: string;
   currentPassword?: string; // Required when changing password
   assetId?: string; // Asset ID for profile image
+  s3Url?: string; // S3 URL for profile image
 }
 
 export interface JWTPayload {

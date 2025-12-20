@@ -25,13 +25,14 @@ export const createWorkspace = async (req: Request, res: Response) => {
       billingDate,
       billingID,
       planID,
+      s3Url,
     }: CreateWorkspaceInput = req.body;
 
     // Validate required fields
-    if (!companyName || !billingID || !planID) {
+    if (!companyName || !billingID || !planID || !s3Url) {
       return res.status(400).json({
         error: "Missing required fields",
-        required: ["companyName", "billingID", "planID"]
+        required: ["companyName", "billingID", "planID", "s3Url"]
       });
     }
 
@@ -49,6 +50,7 @@ export const createWorkspace = async (req: Request, res: Response) => {
       billingDate: autoBillingDate,
       billingID,
       planID,
+      s3Url,
       createdAt: timestamp,
       updatedAt: timestamp,
     };

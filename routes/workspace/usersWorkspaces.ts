@@ -99,6 +99,7 @@ export const getUserWorkspaces = async (req: Request, res: Response) => {
                         email: user.email,
                         profileImage: user.profileImage,
                         assetId: user.assetId,
+                        s3Url: user.s3Url || null,
                         createdAt: user.createdAt,
                     });
                 });
@@ -114,6 +115,7 @@ export const getUserWorkspaces = async (req: Request, res: Response) => {
 
             return {
                 ...workspace,
+                s3Url: workspace.s3Url || null,
                 superAdmins: enrichedSuperAdmins
             };
         });
@@ -217,6 +219,7 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
                         email: user.email,
                         profileImage: user.profileImage,
                         assetId: user.assetId,
+                        s3Url: user.s3Url || null,
                         createdAt: user.createdAt,
                     });
                 });
@@ -228,6 +231,7 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
 
             const enrichedWorkspace = {
                 ...result.Item,
+                s3Url: result.Item.s3Url || null,
                 superAdmins: enrichedSuperAdmins
             };
 
@@ -292,6 +296,7 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
                         email: user.email,
                         profileImage: user.profileImage,
                         assetId: user.assetId,
+                        s3Url: user.s3Url || null,
                         createdAt: user.createdAt,
                     });
                 });
@@ -307,6 +312,7 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
 
             return {
                 ...workspace,
+                s3Url: workspace.s3Url || null,
                 superAdmins: enrichedSuperAdmins
             };
         });

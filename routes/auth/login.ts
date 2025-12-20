@@ -73,6 +73,7 @@ const USERS_TABLE = process.env.USERS_TABLE;export const login = async (req: Req
 
         const responseUser = {
             ...sanitizedUser,
+            s3Url: user.s3Url || null,
             assetUrl: assetUrl,
         };
 

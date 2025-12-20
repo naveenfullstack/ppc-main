@@ -54,6 +54,7 @@ export const getUserById = async (req: Request, res: Response): Promise<void> =>
     const response = {
       user: {
         ...sanitizedUser,
+        s3Url: user.s3Url || null,
         assetUrl,
       },
     };

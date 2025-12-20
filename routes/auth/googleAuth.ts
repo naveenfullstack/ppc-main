@@ -84,6 +84,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         token,
         user: {
           ...sanitizedUser,
+          s3Url: updatedUser.s3Url || null,
           assetUrl: assetUrl,
         },
       });
@@ -133,6 +134,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         token,
         user: {
           ...sanitizedUser,
+          s3Url: newUser.s3Url || null,
           assetUrl: assetUrl,
         },
         workspaces: [],

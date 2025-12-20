@@ -2,6 +2,7 @@ export interface Workspace {
   workspaceId: string;
   superAdmins: string[]; // Array of user IDs who are super admins
   assetId?: string; // URL or base64 encoded image
+  s3Url: string;
   companyName: string;
   billingDate: string;
   billingID: string;
@@ -12,6 +13,7 @@ export interface Workspace {
 
 export interface CreateWorkspaceInput {
   assetId?: string;
+  s3Url: string;
   companyName: string;
   businessType: string;
   industry: string;
