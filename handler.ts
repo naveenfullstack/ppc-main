@@ -8,6 +8,7 @@ import { authenticateToken } from "./shared/middleware/auth";
 import authRoutes from "./routes/auth/handler";
 import workspaceRoutes from "./routes/workspace/handler";
 import sharedRoutes from "./routes/shared/handler";
+import earlyAccessRoutes from "./routes/early-access/handler";
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use(express.json());
 app.use("/main/auth", validateHeaders, authRoutes);
 app.use("/main/workplaces", validateHeaders, authenticateToken, workspaceRoutes);
 app.use("/main/shared", validateHeaders, authenticateToken, sharedRoutes);
+app.use("/main/early-access", validateHeaders, earlyAccessRoutes);
 
 app.use((_req: Request, res: Response) => {
     return res.status(404).json({

@@ -22,6 +22,7 @@ stages:
       tableName: "users-${sls:stage}"
       workspaceTableName: "workspace-${sls:stage}"
       assetsTableName: "pepcut-assets-${sls:stage}"
+      earlyAccessTableName: "early-access-${sls:stage}"
 
 provider:
   name: aws
@@ -46,6 +47,7 @@ provider:
             - Fn::GetAtt: [UsersTable, Arn]
             - Fn::GetAtt: [WorkspaceTable, Arn]
             - Fn::GetAtt: [AssetsTable, Arn]
+            - Fn::GetAtt: [EarlyAccessTable, Arn]
         - Effect: Allow
           Action:
             - s3:PutObject
@@ -57,6 +59,7 @@ provider:
     USERS_TABLE: ${param:tableName}
     WORKSPACE_TABLE: ${param:workspaceTableName}
     ASSETS_TABLE: ${param:assetsTableName}
+    EARLY_ACCESS_TABLE: ${param:earlyAccessTableName}
     # S3_BUCKET_NAME: !Ref AssetsBucket
     S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
     REGION: ${self:provider.region}
@@ -149,6 +152,18 @@ resources:
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:assetsTableName}
+    
+    EarlyAccessTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: accessId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: accessId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:earlyAccessTableName}
     
     AssetsBucket:
       Type: AWS::S3::Bucket
