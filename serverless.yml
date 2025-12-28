@@ -48,6 +48,8 @@ provider:
             - Fn::GetAtt: [WorkspaceTable, Arn]
             - Fn::GetAtt: [AssetsTable, Arn]
             - Fn::GetAtt: [EarlyAccessTable, Arn]
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
         - Effect: Allow
           Action:
             - s3:PutObject
@@ -60,6 +62,7 @@ provider:
     WORKSPACE_TABLE: ${param:workspaceTableName}
     ASSETS_TABLE: ${param:assetsTableName}
     EARLY_ACCESS_TABLE: ${param:earlyAccessTableName}
+    SUBSCRIPTIONS_TABLE: subscriptions-${self:provider.stage}
     # S3_BUCKET_NAME: !Ref AssetsBucket
     S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
     REGION: ${self:provider.region}

@@ -4,9 +4,7 @@ export interface Workspace {
   assetId?: string; // URL or base64 encoded image
   s3Url: string;
   companyName: string;
-  billingDate: string;
-  billingID: string;
-  planID: string;
+  subscriptionId?: string; // Reference to subscription in subscriptions table
   createdAt: string;
   updatedAt: string;
 }
@@ -39,8 +37,6 @@ export interface UpdateWorkspaceInput {
   primaryContactNumber?: string;
   secondaryContactNumber?: string;
   googleMapsURL?: string;
-  billingDate?: string;
-  billingID?: string;
-  planID?: string;
   superAdmins?: string[];
+  s3Url?: string;
 }

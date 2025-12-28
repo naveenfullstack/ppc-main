@@ -50,9 +50,6 @@ export const updateWorkspace = async (req: Request, res: Response) => {
         const allowedFields = [
             "assetId",
             "companyName",
-            "billingDate",
-            "billingID",
-            "planID",
             "superAdmins",
             "s3Url",
         ];
