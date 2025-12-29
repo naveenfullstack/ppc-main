@@ -4,7 +4,6 @@ import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand } from "@
 import { v4 as uuidv4 } from "uuid";
 import { CreateWorkspaceInput, Workspace } from "../../shared/types/workspaceTypes";
 import { invalidateWorkspaceCache } from "../../shared/utils/cache";
-import axios from "axios";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -12,9 +11,6 @@ const dynamoDbClient = DynamoDBDocumentClient.from(client);
 const WORKSPACE_TABLE = process.env.WORKSPACE_TABLE || "";
 const USERS_TABLE = process.env.USERS_TABLE || "";
 const SUBSCRIPTIONS_TABLE = process.env.SUBSCRIPTIONS_TABLE || "";
-const BILLING_API_URL = "https://api.admin.pepcut.com/billing";
-const REQUIRED_API_KEY = process.env.REQUIRED_API_KEY || "";
-const REQUIRED_CLIENT_ID = process.env.REQUIRED_CLIENT_ID || "";
 
 interface PaymentMethod {
   token: string;
@@ -46,100 +42,25 @@ export const createWorkspace = async (req: Request, res: Response) => {
     }: CreateWorkspaceInput & { paymentMethod?: Omit<PaymentMethod, 'default' | 'secondary'> } = req.body;
 
     // Validate required fields
-    if (!companyName || !billingID || !planID || !s3Url) {
+    if (!companyName || !billingID || !planID) {
       return res.status(400).json({
         error: "Missing required fields",
-        required: ["companyName", "billingID", "planID", "s3Url"]
+        required: ["companyName", "billingID", "planID"]
       });
     }
 
-    // Step 0: Validate billing and plan
-    console.log(`Validating billing ${billingID} and plan ${planID}...`);
-
-    let billingData: any;
-    let selectedPlan: any;
-    let isPaidPlan = false;
+    // Process payment methods if provided
     let paymentMethods: PaymentMethod[] = [];
 
-    try {
-      const billingResponse = await axios.get(`${BILLING_API_URL}/${billingID}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          'apiKey': REQUIRED_API_KEY,
-          'clientId': REQUIRED_CLIENT_ID,
-        }
+    if (paymentMethod) {
+      // Add payment method with default values
+      paymentMethods.push({
+        ...paymentMethod,
+        default: true,
+        secondary: false,
       });
-      billingData = billingResponse.data;
 
-      // Find the plan in the plans array
-      selectedPlan = billingData.plans?.find((plan: any) => plan.planId === planID);
-
-      if (!selectedPlan) {
-        return res.status(404).json({
-          error: "Plan not found",
-          message: `Plan ID ${planID} not found in billing ${billingID}`
-        });
-      }
-
-      // Check if it's a paid plan
-      const monthlyPrice = selectedPlan.monthlyPrice ?? 0;
-      const annualPrice = selectedPlan.annualPrice ?? 0;
-      isPaidPlan = monthlyPrice > 0 || annualPrice > 0;
-
-      console.log(`Plan validation: ${selectedPlan.name} - isPaid: ${isPaidPlan}, monthly: ${monthlyPrice}, annual: ${annualPrice}`);
-
-      // Validate payment method for paid plans
-      if (isPaidPlan && !paymentMethod) {
-        return res.status(400).json({
-          error: "Payment method required",
-          message: "This is a paid plan. Card details must be provided.",
-          plan: {
-            name: selectedPlan.name,
-            planId: selectedPlan.planId,
-            monthlyPrice: selectedPlan.monthlyPrice,
-            annualPrice: selectedPlan.annualPrice
-          }
-        });
-      }
-
-      // Validate payment method fields if provided
-      if (paymentMethod) {
-        const requiredFields: (keyof Omit<PaymentMethod, 'default' | 'secondary'>)[] = [
-          'token', 'type', 'last4', 'expiryMonth', 'expiryYear', 'cardHolderName'
-        ];
-        const missingFields = requiredFields.filter(field => !paymentMethod[field]);
-
-        if (missingFields.length > 0) {
-          return res.status(400).json({
-            error: "Incomplete payment method",
-            message: "Payment method is missing required fields",
-            missingFields
-          });
-        }
-
-        // Add payment method with default values
-        paymentMethods.push({
-          ...paymentMethod,
-          default: true,
-          secondary: false,
-        });
-
-        console.log(`Payment method added: ${paymentMethod.type} ending in ${paymentMethod.last4}`);
-      }
-
-    } catch (error) {
-      console.error("Error validating billing and plan:", error);
-      if (axios.isAxiosError(error)) {
-        return res.status(error.response?.status || 500).json({
-          error: "Billing validation failed",
-          message: error.response?.data?.message || "Unable to validate billing information",
-          details: error.message
-        });
-      }
-      return res.status(500).json({
-        error: "Billing validation failed",
-        details: error instanceof Error ? error.message : "Unknown error"
-      });
+      console.log(`Payment method added: ${paymentMethod.type} ending in ${paymentMethod.last4}`);
     }
 
     const workspaceId = uuidv4();
@@ -159,7 +80,7 @@ export const createWorkspace = async (req: Request, res: Response) => {
       superAdmins: [userId], // Add creating user as default super admin
       assetId: assetId || "",
       companyName,
-      s3Url,
+      s3Url: s3Url || "",
       createdAt: timestamp,
       updatedAt: timestamp,
     };
@@ -173,9 +94,11 @@ export const createWorkspace = async (req: Request, res: Response) => {
 
     // Step 2: Create subscription record
     const subscription = {
+      fileId: subscriptionId, // Primary key for subscriptions table
       subscriptionId,
       workspaceId,
       availableCredits: 0,
+      accountCredits: false,
       monthToDateCost: 0,
       workspaceBilling: {
         billingId: billingID,
