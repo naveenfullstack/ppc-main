@@ -7,35 +7,41 @@ import { addWebsite } from "./website/addWebsite";
 import { updateWebsite } from "./website/updateWebsite";
 import { deleteWebsite } from "./website/deleteWebsite";
 import { getWebsites } from "./website/getWebsites";
+import workRequestRoutes from "./workRequests/routes";
+import { authenticateToken } from "../../shared/middleware/auth";
+
 
 const router = Router();
 
 // POST /auth/workplaces - Create a new workspace
-router.post("/", createWorkspace);
+router.post("/", authenticateToken, createWorkspace);
 
 // GET /auth/workplaces - Get all workspaces for the authenticated user
-router.get("/", getUserWorkspaces);
+router.get("/", authenticateToken, getUserWorkspaces);
 
 // POST /auth/workplaces/get - Get workspace(s) by ID(s) from request body
-router.post("/get", getWorkspaceById);
+router.post("/get", authenticateToken, getWorkspaceById);
 
 // PUT /auth/workplaces/:id - Update a workspace by ID
-router.put("/:id", updateWorkspace);
+router.put("/:id", authenticateToken, updateWorkspace);
 
 // DELETE /auth/workplaces/:id - Delete a workspace by ID
-router.delete("/:id", deleteWorkspace);
+router.delete("/:id", authenticateToken, deleteWorkspace);
 
 // Website routes
 // GET /auth/workplaces/:workspaceId/websites - Get all websites in a workspace
-router.get("/:workspaceId/websites", getWebsites);
+router.get("/:workspaceId/websites", authenticateToken, getWebsites);
 
 // POST /auth/workplaces/:workspaceId/websites - Add a website to a workspace
-router.post("/:workspaceId/websites", addWebsite);
+router.post("/:workspaceId/websites", authenticateToken, addWebsite);
 
 // PUT /auth/workplaces/:workspaceId/websites/:websiteId - Update a website in a workspace
-router.put("/:workspaceId/websites/:websiteId", updateWebsite);
+router.put("/:workspaceId/websites/:websiteId", authenticateToken, updateWebsite);
 
 // DELETE /auth/workplaces/:workspaceId/websites/:websiteId - Delete a website from a workspace
-router.delete("/:workspaceId/websites/:websiteId", deleteWebsite);
+router.delete("/:workspaceId/websites/:websiteId", authenticateToken, deleteWebsite);
+
+// Work request routes
+router.use("/work-requests", workRequestRoutes);
 
 export default router;

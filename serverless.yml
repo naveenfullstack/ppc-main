@@ -23,6 +23,7 @@ stages:
       workspaceTableName: "workspace-${sls:stage}"
       assetsTableName: "pepcut-assets-${sls:stage}"
       earlyAccessTableName: "early-access-${sls:stage}"
+      workRequestsTableName: "work-requests-${sls:stage}"
 
 provider:
   name: aws
@@ -48,8 +49,12 @@ provider:
             - Fn::GetAtt: [WorkspaceTable, Arn]
             - Fn::GetAtt: [AssetsTable, Arn]
             - Fn::GetAtt: [EarlyAccessTable, Arn]
+            - Fn::GetAtt: [WorkRequestsTable, Arn]
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:workRequestsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod/index/*"
         - Effect: Allow
           Action:
             - s3:PutObject
@@ -62,7 +67,9 @@ provider:
     WORKSPACE_TABLE: ${param:workspaceTableName}
     ASSETS_TABLE: ${param:assetsTableName}
     EARLY_ACCESS_TABLE: ${param:earlyAccessTableName}
+    WORK_REQUESTS_TABLE: ${param:workRequestsTableName}
     SUBSCRIPTIONS_TABLE: subscriptions-${self:provider.stage}
+    ADMIN_USERS_TABLE: admin-users-prod
     # S3_BUCKET_NAME: !Ref AssetsBucket
     S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
     REGION: ${self:provider.region}
@@ -167,6 +174,27 @@ resources:
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:earlyAccessTableName}
+    
+    WorkRequestsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: requestId
+            AttributeType: S
+          - AttributeName: workspaceId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: requestId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: WorkspaceIdIndex
+            KeySchema:
+              - AttributeName: workspaceId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:workRequestsTableName}
     
     AssetsBucket:
       Type: AWS::S3::Bucket
