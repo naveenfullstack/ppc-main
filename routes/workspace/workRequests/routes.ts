@@ -4,7 +4,7 @@ import { getAllRequests } from './getAllRequests';
 import { getRequestsByWorkspace } from './getRequestsByWorkspace';
 import { updateRequest } from './updateRequest';
 import { deleteRequest } from './deleteRequest';
-import { addProcess, updateProcess, removeProcess } from './processManagement';
+import { addProcess, updateProcess, removeProcess, approveProcess } from './processManagement';
 import { getProcesses } from './getProcesses';
 import { authenticateToken as adminAuth } from '../../../shared/middleware/adminAuth';
 import { authenticateToken as auth } from '../../../shared/middleware/auth';
@@ -22,6 +22,7 @@ router.delete('/:requestId', adminAuth, deleteRequest);
 router.get('/:requestId/process', adminAuth, getProcesses);
 router.post('/:requestId/process', adminAuth, addProcess);
 router.put('/:requestId/process/:processId', adminAuth, updateProcess);
+router.patch('/:requestId/process/:processId/approve', auth, approveProcess);
 router.delete('/:requestId/process/:processId', adminAuth, removeProcess);
 
 export default router;

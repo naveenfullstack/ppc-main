@@ -1,3 +1,10 @@
+export interface Attachment {
+  s3Url: string;
+  assetId: string;
+  fileType: string;
+  FileName: string;
+}
+
 export interface Process {
   processId: string;
   name: string;
@@ -5,12 +12,14 @@ export interface Process {
   createdDate: string;
   lastUpdatedDate: string;
   isCompleted: boolean;
-  attachments: string[];
+  attachments: Attachment[];
+  approval: boolean;
+  approvalReq: boolean;
 }
 
 export interface Requirement {
   notes?: string;
-  attachments: string[];
+  attachments: Attachment[];
   designURL?: string;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
   expectedFunctionalities: string[];
@@ -42,7 +51,7 @@ export interface CreateWorkRequestBody {
   noBudget?: boolean;
   requirement: {
     notes?: string;
-    attachments?: string[];
+    attachments?: Attachment[];
     designURL?: string;
     priority?: 'low' | 'medium' | 'high' | 'urgent';
     expectedFunctionalities: string[];
@@ -53,7 +62,9 @@ export interface CreateWorkRequestBody {
     createdDate?: string;
     lastUpdatedDate?: string;
     isCompleted?: boolean;
-    attachments?: string[];
+    attachments?: Attachment[];
+    approval?: boolean;
+    approvalReq?: boolean;
   }>;
 }
 
@@ -72,5 +83,7 @@ export interface AddProcessBody {
   name: string;
   domain: string;
   isCompleted?: boolean;
-  attachments?: string[];
+  attachments?: Attachment[];
+  approval?: boolean;
+  approvalReq?: boolean;
 }

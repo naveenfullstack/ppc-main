@@ -43,6 +43,8 @@ export const addProcess = async (req: Request, res: Response): Promise<void> => 
       lastUpdatedDate: timestamp,
       isCompleted: body.isCompleted || false,
       attachments: body.attachments || [],
+      approval: body.approval || false,
+      approvalReq: body.approvalReq || false,
     };
 
     const currentProcess = getResult.Item.process || [];
@@ -109,6 +111,8 @@ export const updateProcess = async (req: Request, res: Response): Promise<void> 
       ...(body.domain !== undefined && { domain: body.domain }),
       ...(body.isCompleted !== undefined && { isCompleted: body.isCompleted }),
       ...(body.attachments !== undefined && { attachments: body.attachments }),
+      ...(body.approval !== undefined && { approval: body.approval }),
+      ...(body.approvalReq !== undefined && { approvalReq: body.approvalReq }),
       lastUpdatedDate: timestamp,
     };
 
@@ -136,6 +140,67 @@ export const updateProcess = async (req: Request, res: Response): Promise<void> 
   } catch (error) {
     console.error('Error updating process:', error);
     res.status(500).json({ error: 'Failed to update process' });
+  }
+};
+
+export const approveProcess = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { requestId, processId } = req.params;
+
+    if (!requestId || !processId) {
+      res.status(400).json({ error: 'requestId and processId are required' });
+      return;
+    }
+
+    // Check if work request exists
+    const getResult = await docClient.send(new GetCommand({
+      TableName: WORK_REQUESTS_TABLE!,
+      Key: { requestId },
+    }));
+
+    if (!getResult.Item) {
+      res.status(404).json({ error: 'Work request not found' });
+      return;
+    }
+
+    const currentProcess = getResult.Item.process || [];
+    const processIndex = currentProcess.findIndex((p: Process) => p.processId === processId);
+
+    if (processIndex === -1) {
+      res.status(404).json({ error: 'Process not found' });
+      return;
+    }
+
+    const timestamp = new Date().toISOString();
+    currentProcess[processIndex] = {
+      ...currentProcess[processIndex],
+      approval: true,
+      isCompleted: true,
+      lastUpdatedDate: timestamp,
+    };
+
+    const result = await docClient.send(new UpdateCommand({
+      TableName: WORK_REQUESTS_TABLE!,
+      Key: { requestId },
+      UpdateExpression: 'SET #process = :process, updatedAt = :updatedAt',
+      ExpressionAttributeNames: {
+        '#process': 'process',
+      },
+      ExpressionAttributeValues: {
+        ':process': currentProcess,
+        ':updatedAt': timestamp,
+      },
+      ReturnValues: 'ALL_NEW',
+    }));
+
+    res.status(200).json({
+      message: 'Process approved successfully',
+      process: currentProcess[processIndex],
+      workRequest: result.Attributes,
+    });
+  } catch (error) {
+    console.error('Error approving process:', error);
+    res.status(500).json({ error: 'Failed to approve process' });
   }
 };
 

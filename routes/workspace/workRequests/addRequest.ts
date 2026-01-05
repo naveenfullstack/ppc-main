@@ -51,10 +51,10 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
       domain: proc.domain,
       createdDate: proc.createdDate || timestamp,
       lastUpdatedDate: proc.lastUpdatedDate || timestamp,
-      isCompleted: proc.isCompleted || true,
+      isCompleted: proc.isCompleted || false,
       attachments: proc.attachments || [],
-      approvel: false,
-      approvelReqed: false,
+      approval: false,
+      approvalReq: false,
     })) : [];
 
     const workRequest: WorkRequest = {
