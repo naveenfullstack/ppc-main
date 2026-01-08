@@ -24,6 +24,7 @@ stages:
       assetsTableName: "pepcut-assets-${sls:stage}"
       earlyAccessTableName: "early-access-${sls:stage}"
       workRequestsTableName: "work-requests-${sls:stage}"
+      domainsTableName: "domains-${sls:stage}"
 
 provider:
   name: aws
@@ -50,7 +51,9 @@ provider:
             - Fn::GetAtt: [AssetsTable, Arn]
             - Fn::GetAtt: [EarlyAccessTable, Arn]
             - Fn::GetAtt: [WorkRequestsTable, Arn]
+            - Fn::GetAtt: [DomainsTable, Arn]
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:workRequestsTableName}/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:domainsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod"
@@ -68,6 +71,7 @@ provider:
     ASSETS_TABLE: ${param:assetsTableName}
     EARLY_ACCESS_TABLE: ${param:earlyAccessTableName}
     WORK_REQUESTS_TABLE: ${param:workRequestsTableName}
+    DOMAINS_TABLE: ${param:domainsTableName}
     SUBSCRIPTIONS_TABLE: subscriptions-${self:provider.stage}
     ADMIN_USERS_TABLE: admin-users-prod
     # S3_BUCKET_NAME: !Ref AssetsBucket
@@ -77,6 +81,9 @@ provider:
     JWT_EXPIRES_IN: ${env:JWT_EXPIRES_IN}
     REQUIRED_API_KEY: ${env:REQUIRED_API_KEY}
     REQUIRED_CLIENT_ID: ${env:REQUIRED_CLIENT_ID}
+    CLOUDFLARE_API_URL: ${env:CLOUDFLARE_BASE_URL, "https://api.cloudflare.com/client/v4"}
+    CLOUDFLARE_ACCOUNT_ID: ${env:CLOUDFLARE_ACCOUNT_ID}
+    CLOUDFLARE_BEARER_TOKEN: ${env:CLOUDFLARE_TOKEN}
 
 functions:
   api:
@@ -195,6 +202,35 @@ resources:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:workRequestsTableName}
+    
+    DomainsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: domainId
+            AttributeType: S
+          - AttributeName: workspaceId
+            AttributeType: S
+          - AttributeName: zoneId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: domainId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: WorkspaceIdIndex
+            KeySchema:
+              - AttributeName: workspaceId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: ZoneIdIndex
+            KeySchema:
+              - AttributeName: zoneId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:domainsTableName}
     
     AssetsBucket:
       Type: AWS::S3::Bucket

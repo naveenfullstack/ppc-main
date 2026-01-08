@@ -8,6 +8,7 @@ import { updateWebsite } from "./website/updateWebsite";
 import { deleteWebsite } from "./website/deleteWebsite";
 import { getWebsites } from "./website/getWebsites";
 import workRequestRoutes from "./workRequests/routes";
+import domainRoutes from "../domain/handler";
 import { authenticateToken } from "../../shared/middleware/auth";
 
 
@@ -43,5 +44,8 @@ router.delete("/:workspaceId/websites/:websiteId", authenticateToken, deleteWebs
 
 // Work request routes
 router.use("/work-requests", workRequestRoutes);
+
+// Domain routes
+router.use("/", authenticateToken, domainRoutes);
 
 export default router;
