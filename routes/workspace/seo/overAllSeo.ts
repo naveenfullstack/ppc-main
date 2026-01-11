@@ -176,7 +176,6 @@ async function analyzeSingleUrl(url: string): Promise<SimpleSEOResult> {
     } catch {
       // Continue with defaults if image parsing fails
     }
-    const missingAlt = totalImages - withAlt;
 
     // Open Graph with safe defaults
     const ogTitle = $('meta[property="og:title"]').attr('content')?.trim() || '';

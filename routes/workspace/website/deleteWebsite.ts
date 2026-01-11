@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { invalidateWorkspaceCache } from "../../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -64,9 +63,6 @@ export const deleteWebsite = async (req: Request, res: Response) => {
     };
 
     await dynamoDbClient.send(new UpdateCommand(updateParams));
-
-    // Invalidate cache
-    invalidateWorkspaceCache(workspaceId, superAdmins);
 
     return res.status(200).json({
       message: "Website deleted successfully",

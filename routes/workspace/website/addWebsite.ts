@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
-import { invalidateWorkspaceCache } from "../../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -101,9 +100,6 @@ export const addWebsite = async (req: Request, res: Response) => {
     };
 
     await dynamoDbClient.send(new UpdateCommand(updateParams));
-
-    // Invalidate cache
-    invalidateWorkspaceCache(workspaceId, superAdmins);
 
     return res.status(201).json({
       message: "Website added successfully",

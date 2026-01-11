@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { UpdateWorkspaceInput } from "../../shared/types/workspaceTypes";
-import { invalidateWorkspaceCache } from "../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -85,10 +84,6 @@ export const updateWorkspace = async (req: Request, res: Response) => {
         };
 
         const result = await dynamoDbClient.send(new UpdateCommand(updateParams));
-
-        // Invalidate cache after workspace update
-        const updatedSuperAdmins = result.Attributes?.superAdmins || superAdmins;
-        invalidateWorkspaceCache(id, updatedSuperAdmins);
 
         return res.status(200).json({
             message: "Workspace updated successfully",

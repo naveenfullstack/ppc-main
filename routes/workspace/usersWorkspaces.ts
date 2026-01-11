@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
-import { cache, cacheKeys } from "../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -17,15 +16,6 @@ export const getUserWorkspaces = async (req: Request, res: Response) => {
         if (!userId) {
             return res.status(401).json({ error: "Unauthorized - userId not found" });
         }
-
-        // Check cache first
-        const cacheKey = cacheKeys.userWorkspaces(userId);
-        const cached = cache.get(cacheKey);
-        if (cached) {
-            console.log(`Cache HIT: ${cacheKey}`);
-            return res.status(200).json(cached);
-        }
-        console.log(`Cache MISS: ${cacheKey}`);
 
         // Get user's workspaces array from users table
         const userParams = {
@@ -125,9 +115,6 @@ export const getUserWorkspaces = async (req: Request, res: Response) => {
             workspaces: enrichedWorkspaces,
             count: enrichedWorkspaces.length,
         };
-
-        // Cache the response
-        cache.set(cacheKey, response);
 
         return res.status(200).json(response);
     } catch (error) {

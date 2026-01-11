@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
-import { invalidateWorkspaceCache } from "../../../shared/utils/cache";
 
 const client = new DynamoDBClient({});
 const dynamoDbClient = DynamoDBDocumentClient.from(client);
@@ -128,8 +127,6 @@ export const addSeo = async (req: Request, res: Response) => {
 
     await dynamoDbClient.send(new UpdateCommand(updateParams));
 
-    // Invalidate cache
-    invalidateWorkspaceCache(workspaceId, []);
 
     return res.status(201).json({
       message: `${newSeoPaths.length} SEO path(s) added successfully`,
