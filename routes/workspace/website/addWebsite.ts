@@ -15,7 +15,7 @@ interface Website {
   slug: string;
   description: string;
   tags: string[];
-  domain: string;
+  domain: { url: string; verified?: boolean }[];
   visits: number;
   published: boolean;
   createdAt: string;
@@ -69,7 +69,7 @@ export const addWebsite = async (req: Request, res: Response) => {
       slug,
       description: description || "",
       tags: tags || [],
-      domain: "",
+      domain: [],
       visits: 0,
       published: false,
       createdAt: timestamp,

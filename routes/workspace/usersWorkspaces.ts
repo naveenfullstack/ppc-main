@@ -194,50 +194,9 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
                 return res.status(404).json({ error: "Workspace not found" });
             }
 
-            // Enrich superAdmins with user data using batch
-            const superAdminIds = result.Item.superAdmins || [];
-            let superAdminUsersMap = new Map<string, any>();
-
-            if (superAdminIds.length > 0) {
-                const userKeys = superAdminIds.map((userId: string) => ({ userId }));
-                const userParams = {
-                    RequestItems: {
-                        [USERS_TABLE]: {
-                            Keys: userKeys,
-                        },
-                    },
-                };
-
-                const userResult = await dynamoDbClient.send(new BatchGetCommand(userParams));
-                const users = userResult.Responses?.[USERS_TABLE] || [];
-
-                users.forEach((user: any) => {
-                    superAdminUsersMap.set(user.userId, {
-                        userId: user.userId,
-                        firstName: user.firstName,
-                        lastName: user.lastName,
-                        email: user.email,
-                        profileImage: user.profileImage,
-                        assetId: user.assetId,
-                        s3Url: user.s3Url || null,
-                        createdAt: user.createdAt,
-                    });
-                });
-            }
-
-            const enrichedSuperAdmins = superAdminIds
-                .map((id: string) => superAdminUsersMap.get(id))
-                .filter((user: any) => user !== undefined);
-
-            const enrichedWorkspace = {
-                ...result.Item,
-                s3Url: result.Item.s3Url || null,
-                superAdmins: enrichedSuperAdmins
-            };
-
             return res.status(200).json({
                 message: "Workspace retrieved successfully",
-                workspaces: [enrichedWorkspace],
+                workspaces: [result.Item],
                 count: 1,
             });
         }
@@ -260,67 +219,10 @@ export const getWorkspaceById = async (req: Request, res: Response) => {
             return res.status(404).json({ error: "No workspaces found" });
         }
 
-        // Collect all unique superAdmin IDs from all workspaces
-        const allSuperAdminIds = new Set<string>();
-        workspaces.forEach((workspace: any) => {
-            const superAdminIds = workspace.superAdmins || [];
-            superAdminIds.forEach((id: string) => allSuperAdminIds.add(id));
-        });
-
-        // Fetch ALL superAdmin users in a SINGLE batch call
-        let superAdminUsersMap = new Map<string, any>();
-        if (allSuperAdminIds.size > 0) {
-            const userKeys = Array.from(allSuperAdminIds).map((userId: string) => ({ userId }));
-
-            // DynamoDB BatchGet can handle up to 100 items, split if needed
-            const batchSize = 100;
-            for (let i = 0; i < userKeys.length; i += batchSize) {
-                const batch = userKeys.slice(i, i + batchSize);
-                const userParams = {
-                    RequestItems: {
-                        [USERS_TABLE]: {
-                            Keys: batch,
-                        },
-                    },
-                };
-
-                const userResult = await dynamoDbClient.send(new BatchGetCommand(userParams));
-                const users = userResult.Responses?.[USERS_TABLE] || [];
-
-                // Build a map for quick lookup
-                users.forEach((user: any) => {
-                    superAdminUsersMap.set(user.userId, {
-                        userId: user.userId,
-                        firstName: user.firstName,
-                        lastName: user.lastName,
-                        email: user.email,
-                        profileImage: user.profileImage,
-                        assetId: user.assetId,
-                        s3Url: user.s3Url || null,
-                        createdAt: user.createdAt,
-                    });
-                });
-            }
-        }
-
-        // Process workspaces: enrich superAdmins
-        const enrichedWorkspaces = workspaces.map((workspace: any) => {
-            const superAdminIds = workspace.superAdmins || [];
-            const enrichedSuperAdmins = superAdminIds
-                .map((id: string) => superAdminUsersMap.get(id))
-                .filter((user: any) => user !== undefined);
-
-            return {
-                ...workspace,
-                s3Url: workspace.s3Url || null,
-                superAdmins: enrichedSuperAdmins
-            };
-        });
-
         return res.status(200).json({
             message: "Workspaces retrieved successfully",
-            workspaces: enrichedWorkspaces,
-            count: enrichedWorkspaces.length,
+            workspaces: workspaces,
+            count: workspaces.length,
             requested: workspaceIds.length,
             accessible: validWorkspaceIds.length,
         });
