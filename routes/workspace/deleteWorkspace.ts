@@ -8,6 +8,7 @@ const dynamoDbClient = DynamoDBDocumentClient.from(client);
 
 const WORKSPACE_TABLE = process.env.WORKSPACE_TABLE || "";
 const USERS_TABLE = process.env.USERS_TABLE || "";
+const SUBSCRIPTIONS_TABLE = process.env.SUBSCRIPTIONS_TABLE || "";
 
 export const deleteWorkspace = async (req: Request, res: Response) => {
     try {
@@ -40,6 +41,9 @@ export const deleteWorkspace = async (req: Request, res: Response) => {
             return res.status(403).json({ error: "Forbidden - You don't have permission to delete this workspace" });
         }
 
+        // Get subscriptionId before deleting workspace
+        const subscriptionId = existingWorkspace.Item.subscriptionId;
+
         // Delete the workspace
         const deleteParams = {
             TableName: WORKSPACE_TABLE,
@@ -47,6 +51,23 @@ export const deleteWorkspace = async (req: Request, res: Response) => {
         };
 
         await dynamoDbClient.send(new DeleteCommand(deleteParams));
+        console.log(`Successfully deleted workspace ${id}`);
+
+        // Delete associated subscription if it exists
+        if (subscriptionId) {
+            try {
+                const deleteSubscriptionParams = {
+                    TableName: SUBSCRIPTIONS_TABLE,
+                    Key: { fileId: subscriptionId },
+                };
+
+                await dynamoDbClient.send(new DeleteCommand(deleteSubscriptionParams));
+                console.log(`Successfully deleted subscription ${subscriptionId} for workspace ${id}`);
+            } catch (subscriptionError) {
+                console.error("Error deleting subscription:", subscriptionError);
+                // Don't fail the request if subscription deletion fails, workspace is already deleted
+            }
+        }
 
         // Remove workspace ID from all users' workspaces arrays
         try {

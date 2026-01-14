@@ -58,6 +58,10 @@ provider:
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/billing-prod"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/billing-prod/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/payment-history-${sls:stage}"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/payment-history-${sls:stage}/index/*"
         - Effect: Allow
           Action:
             - s3:PutObject
@@ -74,6 +78,8 @@ provider:
     DOMAINS_TABLE: ${param:domainsTableName}
     SUBSCRIPTIONS_TABLE: subscriptions-${self:provider.stage}
     ADMIN_USERS_TABLE: admin-users-prod
+    BILLING_TABLE: billing-prod
+    PAYMENT_HISTORY_TABLE: payment-history-${self:provider.stage}
     # S3_BUCKET_NAME: !Ref AssetsBucket
     S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
     REGION: ${self:provider.region}

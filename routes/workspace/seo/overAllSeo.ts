@@ -89,20 +89,20 @@ async function analyzeSingleUrl(url: string): Promise<SimpleSEOResult> {
     // Fetch the webpage with timing tracking
     const startTime = Date.now();
     const response = await axios.get(targetUrl, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9',
-      'Accept-Encoding': 'gzip, deflate, br'
-    },
-    timeout: 20000,
-    maxRedirects: 5
-  });
-  const loadTime = Date.now() - startTime;
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Accept-Encoding': 'gzip, deflate, br'
+      },
+      timeout: 20000,
+      maxRedirects: 5
+    });
+    const loadTime = Date.now() - startTime;
 
     const html = response.data || '';
     const htmlLength = html.length || 0;
-    
+
     // Safe cheerio loading with error handling
     let $: cheerio.CheerioAPI;
     try {
@@ -195,8 +195,8 @@ async function analyzeSingleUrl(url: string): Promise<SimpleSEOResult> {
     let hasRobotsTxt = false;
     try {
       const robotsUrl = new URL('/robots.txt', targetUrl).href;
-      await axios.get(robotsUrl, { 
-        timeout: 3000, 
+      await axios.get(robotsUrl, {
+        timeout: 3000,
         validateStatus: (status) => status === 200,
         maxRedirects: 2
       });
@@ -209,106 +209,106 @@ async function analyzeSingleUrl(url: string): Promise<SimpleSEOResult> {
     const https = targetUrl ? targetUrl.startsWith('https://') : false;
 
     // Calculate alerts (issues found)
-  let alertCount = 0;
-  if (!title) alertCount++;
-  else if (title.length < 30 || title.length > 60) alertCount++;
-  if (!description) alertCount++;
-  else if (description.length < 120 || description.length > 160) alertCount++;
-  if (h1Count === 0) alertCount++;
-  if (h1Count > 1) alertCount++;
-  if (!properHierarchy) alertCount++;
-  if (h1Count > 0 && !h1MatchesTitle) alertCount++;
-  if (!mobileFriendly) alertCount++;
-  if (totalImages > 0 && (withAlt / totalImages) < 0.95) alertCount++;
-  if (wordCount < 300) alertCount++;
-  if (readabilityScore < 30) alertCount++;
-  if (!https) alertCount++;
-  if (!canonical) alertCount++;
-  if (!hasRobotsTxt) alertCount++;
-  if (!ogTitle) alertCount++;
-  if (!ogDescription) alertCount++;
-  if (!ogImage) alertCount++;
+    let alertCount = 0;
+    if (!title) alertCount++;
+    else if (title.length < 30 || title.length > 60) alertCount++;
+    if (!description) alertCount++;
+    else if (description.length < 120 || description.length > 160) alertCount++;
+    if (h1Count === 0) alertCount++;
+    if (h1Count > 1) alertCount++;
+    if (!properHierarchy) alertCount++;
+    if (h1Count > 0 && !h1MatchesTitle) alertCount++;
+    if (!mobileFriendly) alertCount++;
+    if (totalImages > 0 && (withAlt / totalImages) < 0.95) alertCount++;
+    if (wordCount < 300) alertCount++;
+    if (readabilityScore < 30) alertCount++;
+    if (!https) alertCount++;
+    if (!canonical) alertCount++;
+    if (!hasRobotsTxt) alertCount++;
+    if (!ogTitle) alertCount++;
+    if (!ogDescription) alertCount++;
+    if (!ogImage) alertCount++;
 
-  // Calculate SEO Score with comprehensive checks (matching detailed SEO)
-  let seoScore = 100;
-  
-  // Title checks (20 points max penalty)
-  if (!title) seoScore -= 20;
-  else if (title.length < 30) seoScore -= 10;
-  else if (title.length > 60) seoScore -= 8;
-  
-  // Description checks (15 points max penalty)
-  if (!description) seoScore -= 15;
-  else if (description.length < 120) seoScore -= 10;
-  else if (description.length > 160) seoScore -= 8;
-  
-  // Heading checks (20 points max penalty)
-  if (h1Count === 0) seoScore -= 15;
-  else if (h1Count > 1) seoScore -= 10;
-  if (!properHierarchy) seoScore -= 5;
-  if (h1Count > 0 && !h1MatchesTitle) seoScore -= 3;
-  
-  // Mobile & UX (10 points max penalty)
-  if (!mobileFriendly) seoScore -= 10;
-  
-  // Images (10 points max penalty)
-  if (totalImages > 0) {
-    const altCoverage = (withAlt / totalImages) * 100;
-    if (altCoverage < 50) seoScore -= 10;
-    else if (altCoverage < 80) seoScore -= 5;
-    else if (altCoverage < 95) seoScore -= 2;
-  }
-  
-  // Content quality (10 points max penalty)
-  if (wordCount < 300) seoScore -= 10;
-  else if (wordCount < 500) seoScore -= 5;
-  if (readabilityScore < 30) seoScore -= 5;
-  
-  // Technical SEO (15 points max penalty)
-  if (!https) seoScore -= 10;
-  if (!canonical) seoScore -= 3;
-  if (!hasRobotsTxt) seoScore -= 2;
-  
-  // Social & Metadata (10 points max penalty)
-  if (!ogTitle) seoScore -= 5;
-  if (!ogDescription) seoScore -= 3;
-  if (!ogImage) seoScore -= 2;
-  
-  seoScore = Math.max(0, Math.min(100, seoScore));
+    // Calculate SEO Score with comprehensive checks (matching detailed SEO)
+    let seoScore = 100;
 
-  // Calculate Performance Score based on actual metrics (matching detailed SEO)
-  let performanceScore = 100;
-  
-  // Load time scoring (30 points)
-  if (loadTime > 5000) performanceScore -= 30;
-  else if (loadTime > 3000) performanceScore -= 20;
-  else if (loadTime > 2000) performanceScore -= 10;
-  else if (loadTime > 1000) performanceScore -= 5;
-  
-  // Page size scoring (25 points)
-  if (htmlLength > 500000) performanceScore -= 25;
-  else if (htmlLength > 200000) performanceScore -= 15;
-  else if (htmlLength > 100000) performanceScore -= 10;
-  
-  // Resources scoring (20 points)
-  if (totalResources > 100) performanceScore -= 20;
-  else if (totalResources > 50) performanceScore -= 10;
-  else if (totalResources > 30) performanceScore -= 5;
-  
-  // Image optimization (15 points)
-  if (totalImages > 0) {
-    const lazyLoadPercent = (lazyLoaded / totalImages) * 100;
-    if (totalImages > 30 && lazyLoadPercent < 50) performanceScore -= 15;
-    else if (totalImages > 20 && lazyLoadPercent < 50) performanceScore -= 10;
-  }
-  
-  // Security (10 points)
-  if (!https) performanceScore -= 10;
-  
-  performanceScore = Math.max(0, Math.min(100, performanceScore));
+    // Title checks (20 points max penalty)
+    if (!title) seoScore -= 20;
+    else if (title.length < 30) seoScore -= 10;
+    else if (title.length > 60) seoScore -= 8;
 
-  // Calculate overall score (matching detailed SEO: average of SEO, performance, and readability)
-  const overallScore = Math.round((seoScore + performanceScore + readabilityScore) / 3);
+    // Description checks (15 points max penalty)
+    if (!description) seoScore -= 15;
+    else if (description.length < 120) seoScore -= 10;
+    else if (description.length > 160) seoScore -= 8;
+
+    // Heading checks (20 points max penalty)
+    if (h1Count === 0) seoScore -= 15;
+    else if (h1Count > 1) seoScore -= 10;
+    if (!properHierarchy) seoScore -= 5;
+    if (h1Count > 0 && !h1MatchesTitle) seoScore -= 3;
+
+    // Mobile & UX (10 points max penalty)
+    if (!mobileFriendly) seoScore -= 10;
+
+    // Images (10 points max penalty)
+    if (totalImages > 0) {
+      const altCoverage = (withAlt / totalImages) * 100;
+      if (altCoverage < 50) seoScore -= 10;
+      else if (altCoverage < 80) seoScore -= 5;
+      else if (altCoverage < 95) seoScore -= 2;
+    }
+
+    // Content quality (10 points max penalty)
+    if (wordCount < 300) seoScore -= 10;
+    else if (wordCount < 500) seoScore -= 5;
+    if (readabilityScore < 30) seoScore -= 5;
+
+    // Technical SEO (15 points max penalty)
+    if (!https) seoScore -= 10;
+    if (!canonical) seoScore -= 3;
+    if (!hasRobotsTxt) seoScore -= 2;
+
+    // Social & Metadata (10 points max penalty)
+    if (!ogTitle) seoScore -= 5;
+    if (!ogDescription) seoScore -= 3;
+    if (!ogImage) seoScore -= 2;
+
+    seoScore = Math.max(0, Math.min(100, seoScore));
+
+    // Calculate Performance Score based on actual metrics (matching detailed SEO)
+    let performanceScore = 100;
+
+    // Load time scoring (30 points)
+    if (loadTime > 5000) performanceScore -= 30;
+    else if (loadTime > 3000) performanceScore -= 20;
+    else if (loadTime > 2000) performanceScore -= 10;
+    else if (loadTime > 1000) performanceScore -= 5;
+
+    // Page size scoring (25 points)
+    if (htmlLength > 500000) performanceScore -= 25;
+    else if (htmlLength > 200000) performanceScore -= 15;
+    else if (htmlLength > 100000) performanceScore -= 10;
+
+    // Resources scoring (20 points)
+    if (totalResources > 100) performanceScore -= 20;
+    else if (totalResources > 50) performanceScore -= 10;
+    else if (totalResources > 30) performanceScore -= 5;
+
+    // Image optimization (15 points)
+    if (totalImages > 0) {
+      const lazyLoadPercent = (lazyLoaded / totalImages) * 100;
+      if (totalImages > 30 && lazyLoadPercent < 50) performanceScore -= 15;
+      else if (totalImages > 20 && lazyLoadPercent < 50) performanceScore -= 10;
+    }
+
+    // Security (10 points)
+    if (!https) performanceScore -= 10;
+
+    performanceScore = Math.max(0, Math.min(100, performanceScore));
+
+    // Calculate overall score (matching detailed SEO: average of SEO, performance, and readability)
+    const overallScore = Math.round((seoScore + performanceScore + readabilityScore) / 3);
 
     // Real performance metrics based on load time
     const fcp = loadTime < 1800 ? 'Good' : loadTime < 3000 ? 'Needs Improvement' : 'Poor';
