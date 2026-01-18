@@ -25,6 +25,7 @@ stages:
       earlyAccessTableName: "early-access-${sls:stage}"
       workRequestsTableName: "work-requests-${sls:stage}"
       domainsTableName: "domains-${sls:stage}"
+      passwordsTableName: "passwords-${sls:stage}"
 
 provider:
   name: aws
@@ -49,11 +50,13 @@ provider:
             - Fn::GetAtt: [UsersTable, Arn]
             - Fn::GetAtt: [WorkspaceTable, Arn]
             - Fn::GetAtt: [AssetsTable, Arn]
+            - Fn::GetAtt: [PasswordsTable, Arn]
             - Fn::GetAtt: [EarlyAccessTable, Arn]
             - Fn::GetAtt: [WorkRequestsTable, Arn]
             - Fn::GetAtt: [DomainsTable, Arn]
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:workRequestsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:domainsTableName}/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:passwordsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod"
@@ -83,6 +86,7 @@ provider:
     # S3_BUCKET_NAME: !Ref AssetsBucket
     S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
     REGION: ${self:provider.region}
+    PASSWORDS_TABLE: ${param:passwordsTableName}
     JWT_SECRET: ${env:JWT_SECRET}
     JWT_EXPIRES_IN: ${env:JWT_EXPIRES_IN}
     REQUIRED_API_KEY: ${env:REQUIRED_API_KEY}
@@ -238,6 +242,27 @@ resources:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:domainsTableName}
+
+    PasswordsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: passwordId
+            AttributeType: S
+          - AttributeName: workspaceId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: passwordId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: WorkspaceIdIndex
+            KeySchema:
+              - AttributeName: workspaceId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:passwordsTableName}
     
     AssetsBucket:
       Type: AWS::S3::Bucket
@@ -329,3 +354,9 @@ resources:
       Export:
         Name: pepcut-${self:provider.stage}-assets-bucket
       Description: S3 bucket for storing assets
+
+    PasswordsTableName:
+      Value: !Ref PasswordsTable
+      Export:
+        Name: pepcut-${self:provider.stage}-passwords-table
+      Description: Passwords DynamoDB table

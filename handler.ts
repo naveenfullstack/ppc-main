@@ -10,6 +10,7 @@ import workspaceRoutes from "./routes/workspace/handler";
 import sharedRoutes from "./routes/shared/handler";
 import earlyAccessRoutes from "./routes/early-access/handler";
 import domainRoutes from "./routes/domain/handler";
+import passwordRoutes from "./routes/passwords/handler";
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.use("/main/workplaces", validateHeaders, workspaceRoutes);
 app.use("/main/shared", validateHeaders, authenticateToken, sharedRoutes);
 app.use("/main/early-access", validateHeaders, earlyAccessRoutes);
 app.use("/main/domain", validateHeaders, domainRoutes);
+app.use("/main/passwords", validateHeaders, passwordRoutes);
 
 app.use((_req: Request, res: Response) => {
     return res.status(404).json({
@@ -37,3 +39,4 @@ app.use((_req: Request, res: Response) => {
 });
 
 export const handler = serverless(app);
+
