@@ -13,8 +13,11 @@ custom:
     httpPort: 3001
     lambdaTimeout: 60
   customDomain:
-    dev: dev.api.pepcut.com
+    qa: qa.api.pepcut.com
     prod: api.pepcut.com
+  certificateArn:
+    qa: ${env:ACM_CERTIFICATE_ARN}
+    prod: ${env:ACM_CERTIFICATE_ARN}
 
 stages:
   default:
@@ -83,8 +86,7 @@ provider:
     ADMIN_USERS_TABLE: admin-users-prod
     BILLING_TABLE: billing-prod
     PAYMENT_HISTORY_TABLE: payment-history-${self:provider.stage}
-    # S3_BUCKET_NAME: !Ref AssetsBucket
-    S3_BUCKET_NAME: ${env:S3_BUCKET_NAME, "pepcut-assets-dev-522419251736"}
+    S3_BUCKET_NAME: !Ref AssetsBucket
     REGION: ${self:provider.region}
     PASSWORDS_TABLE: ${param:passwordsTableName}
     JWT_SECRET: ${env:JWT_SECRET}
@@ -98,7 +100,7 @@ provider:
 functions:
   api:
     handler: handler.handler
-    timeout: 60
+    timeout: 30
     events:
       - httpApi: "*"
   
@@ -126,7 +128,7 @@ resources:
       Properties:
         DomainName: ${self:custom.customDomain.${self:provider.stage}}
         DomainNameConfigurations:
-          - CertificateArn: ${env:ACM_CERTIFICATE_ARN}
+          - CertificateArn: ${self:custom.certificateArn.${self:provider.stage}}
             EndpointType: REGIONAL
     
     ApiMapping:
@@ -290,6 +292,7 @@ resources:
                 - "http://localhost:3000"
                 - "http://localhost:3001"
                 - "https://dev.pepcut.com"
+                - "https://qa.pepcut.com"
                 - "https://pepcut.com"
                 - "https://*.pepcut.com"
               ExposedHeaders:
@@ -319,8 +322,10 @@ resources:
                     - "http://localhost:3000/*"
                     - "http://localhost:3001/*"
                     - "https://dev.pepcut.com/*"
+                    - "https://qa.pepcut.com/*"
                     - "https://pepcut.com/*"
                     - "https://*.pepcut.com/*"
+                    - "https://console.pepcut.com/*"
             # Allow Lambda full access (for backend operations)
             - Sid: AllowLambdaAccess
               Effect: Allow
@@ -336,27 +341,27 @@ resources:
     HttpApiId:
       Value: !Ref HttpApi
       Export:
-        Name: pepcut-${self:provider.stage}-api-gateway-id
+        Name: pepcut-main-${self:provider.stage}-api-gateway-id
     
     ApiDomainName:
       Value: !Ref ApiDomainName
       Export:
-        Name: pepcut-${self:provider.stage}-api-domain-name
+        Name: pepcut-main-${self:provider.stage}-api-domain-name
     
     ApiDomainTarget:
       Value: !GetAtt ApiDomainName.RegionalDomainName
       Export:
-        Name: pepcut-${self:provider.stage}-api-domain-target
+        Name: pepcut-main-${self:provider.stage}-api-domain-target
       Description: Use this as CNAME target in Cloudflare DNS
     
     AssetsBucketName:
       Value: !Ref AssetsBucket
       Export:
-        Name: pepcut-${self:provider.stage}-assets-bucket
+        Name: pepcut-main-${self:provider.stage}-assets-bucket
       Description: S3 bucket for storing assets
 
     PasswordsTableName:
       Value: !Ref PasswordsTable
       Export:
-        Name: pepcut-${self:provider.stage}-passwords-table
+        Name: pepcut-main-${self:provider.stage}-passwords-table
       Description: Passwords DynamoDB table

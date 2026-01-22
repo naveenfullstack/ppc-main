@@ -17,10 +17,18 @@ export const createPassword = async (req: Request, res: Response) => {
         const input: CreatePasswordInput = req.body;
 
         // Validate required fields
-        if (!input.workspaceId || !input.name || !input.username || !input.password || !input.email) {
+        if (!input.workspaceId || !input.name || !input.password) {
             return res.status(400).json({
                 error: "Missing required fields",
-                message: "workspaceId, name, username, password, and email are required",
+                message: "workspaceId, name, and password are required",
+            });
+        }
+
+        // Validate that at least username or email is provided
+        if (!input.username && !input.email) {
+            return res.status(400).json({
+                error: "Missing required fields",
+                message: "At least one of username or email must be provided",
             });
         }
 
@@ -59,12 +67,12 @@ export const createPassword = async (req: Request, res: Response) => {
             passwordId,
             workspaceId: input.workspaceId,
             name: input.name,
-            username: input.username,
+            username: input.username || "",
             url: input.url || "",
             password: encryptedPassword,
             backupCodes: input.backupCodes || [],
             googleAuth: input.googleAuth || false,
-            email: input.email,
+            email: input.email || "",
             notes: input.notes || "",
             createdAt: timestamp,
             updatedAt: timestamp,

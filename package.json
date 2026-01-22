@@ -6,7 +6,7 @@
     "dev": "dotenv -e .env -- node_modules\\.bin\\serverless offline",
     "dev:watch": "nodemon --exec \"dotenv -e .env -- node_modules\\.bin\\serverless offline\" --ext ts,js,json --watch .",
     "deploy": "dotenv -e .env -- node_modules\\.bin\\serverless deploy",
-    "deploy:dev": "dotenv -e .env -- node_modules\\.bin\\serverless deploy --stage dev",
+    "deploy:qa": "dotenv -e .env.qa -- node_modules\\.bin\\serverless deploy --stage qa",
     "deploy:prod": "dotenv -e .env -- node_modules\\.bin\\serverless deploy --stage prod",
     "remove": "node_modules\\.bin\\serverless remove"
   },
