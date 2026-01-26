@@ -13,9 +13,11 @@ custom:
     httpPort: 3001
     lambdaTimeout: 60
   customDomain:
+    dev: dev.api.pepcut.com
     qa: qa.api.pepcut.com
     prod: api.pepcut.com
   certificateArn:
+    dev: ${env:ACM_CERTIFICATE_ARN}
     qa: ${env:ACM_CERTIFICATE_ARN}
     prod: ${env:ACM_CERTIFICATE_ARN}
 
@@ -75,6 +77,11 @@ provider:
             - s3:DeleteObject
           Resource:
             - Fn::Sub: "arn:aws:s3:::${AssetsBucket}/*"
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource: "*"
   environment:
     USERS_TABLE: ${param:tableName}
     WORKSPACE_TABLE: ${param:workspaceTableName}

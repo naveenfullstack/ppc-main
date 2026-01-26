@@ -1,4 +1,5 @@
 export interface User {
+  otpExpiresAt: string | number | Date;
   userId: string;
   firstName: string;
   lastName: string;
@@ -18,6 +19,7 @@ export interface User {
   isBlocked?: boolean;
   isGoogleAuth?: boolean;
   s3Url?: string; // S3 URL for profile images
+  twoStepEnabled?: boolean;
 }
 
 export interface SignupRequest {
@@ -30,6 +32,7 @@ export interface SignupRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface UpdateUserRequest {
@@ -40,6 +43,7 @@ export interface UpdateUserRequest {
   currentPassword?: string; // Required when changing password
   assetId?: string; // Asset ID for profile image
   s3Url?: string; // S3 URL for profile image
+  twoStepEnabled?: boolean; // Enable/disable two-step verification
 }
 
 export interface JWTPayload {

@@ -7,6 +7,10 @@ import { getUserById } from './getUserById';
 import { updateUser } from './updateUser';
 import { deleteUser } from './deleteUser';
 import { googleAuth } from './googleAuth';
+import { forgotPassword } from './forget-password';
+import { restPasswordOtp } from './verifyResetOtp';
+import { resetPassword } from './resetPassword';
+import { twoStepLogin } from './twoStepLogin';
 import { authenticateToken } from '../../shared/middleware/auth';
 
 const router = Router();
@@ -17,8 +21,20 @@ router.post('/signup', signup);
 // POST /auth/login - User login
 router.post('/login', login);
 
+// POST /auth/two-step-login - Complete two-step authentication login
+router.post('/two-step-login', twoStepLogin);
+
 // POST /auth/google - Google authentication (signup/login)
 router.post('/google', googleAuth);
+
+// POST /auth/forgot-password - Request password reset OTP
+router.post('/forgot-password', forgotPassword);
+
+// POST /auth/verify-reset-otp - Verify OTP and get verified token
+router.post('/verify-reset-otp', restPasswordOtp);
+
+// POST /auth/reset-password - Reset password using verified token
+router.post('/reset-password', resetPassword);
 
 // GET /auth/users - Get all users (requires authentication)
 router.get('/users', getAllUsers);

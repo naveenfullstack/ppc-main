@@ -39,9 +39,11 @@ export interface WorkRequest {
   process: Process[];
   createdAt: string;
   updatedAt: string;
+  projectId: string;
 }
 
 export interface CreateWorkRequestBody {
+  projectId: any;
   projectName: string;
   type: string;
   description?: string;

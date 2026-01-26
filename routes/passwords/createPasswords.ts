@@ -74,6 +74,7 @@ export const createPassword = async (req: Request, res: Response) => {
             googleAuth: input.googleAuth || false,
             email: input.email || "",
             notes: input.notes || "",
+            tags: input.tags || [],
             createdAt: timestamp,
             updatedAt: timestamp,
         };

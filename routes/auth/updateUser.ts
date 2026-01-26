@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, UpdateCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { User, UpdateUserRequest } from '../../shared/types/authTypes';
 import { sanitizeUser } from '../../shared/utils/user';
 import { generateSignedUrl } from '../../shared/utils/s3';
@@ -10,6 +11,7 @@ import { invalidateUserCache, invalidateAllUsersCache } from '../../shared/utils
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
 const USERS_TABLE = process.env.USERS_TABLE;
+const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key';
 
 export const updateUser = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -64,29 +66,72 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       expressionAttributeValues[':s3Url'] = updates.s3Url;
     }
 
-    // Handle email update - check if new email already exists
-    if (updates.email && updates.email !== user.email) {
-      // Check if new email already exists
-      const emailCheckResult = await docClient.send(
-        new ScanCommand({
-          TableName: USERS_TABLE!,
-          FilterExpression: 'email = :email',
-          ExpressionAttributeValues: {
-            ':email': updates.email,
-          },
-        })
-      );
+    // Handle twoStepEnabled update
+    if (updates.twoStepEnabled !== undefined) {
+      // If changing from true to false, require OTP verification token
+      if (user.twoStepEnabled === true && updates.twoStepEnabled === false) {
+        const { verifyToken } = req.body;
 
-      if (emailCheckResult.Items && emailCheckResult.Items.length > 0) {
-        res.status(409).json({
-          error: 'Email already exists',
-          message: 'This email address is already associated with another account'
-        });
-        return;
+        if (!verifyToken) {
+          res.status(400).json({
+            error: 'Verification token required',
+            message: 'Please provide a verification token to disable two-step authentication'
+          });
+          return;
+        }
+
+        try {
+          // Verify the token using the same method as authenticateToken middleware
+          const decoded = jwt.verify(verifyToken, JWT_SECRET) as any;
+
+          // Validate that the token belongs to this user
+          if (decoded.userId !== userId) {
+            res.status(403).json({
+              error: 'Invalid verification token',
+              message: 'The verification token does not match the current user'
+            });
+            return;
+          }
+
+          // Check if OTP was verified
+          if (!decoded.otpVerified) {
+            res.status(403).json({
+              error: 'OTP not verified',
+              message: 'Please verify your OTP before disabling two-step authentication'
+            });
+            return;
+          }
+        } catch (err) {
+          if (err instanceof jwt.TokenExpiredError) {
+            res.status(403).json({
+              error: 'Verification token expired',
+              message: 'Your verification token has expired. Please request a new OTP.',
+              expiredAt: err.expiredAt
+            });
+            return;
+          } else if (err instanceof jwt.JsonWebTokenError) {
+            res.status(403).json({
+              error: 'Invalid verification token',
+              message: 'The provided verification token is invalid or malformed'
+            });
+            return;
+          } else {
+            throw err;
+          }
+        }
       }
 
-      updateExpression += ', email = :email';
-      expressionAttributeValues[':email'] = updates.email;
+      updateExpression += ', twoStepEnabled = :twoStepEnabled';
+      expressionAttributeValues[':twoStepEnabled'] = updates.twoStepEnabled;
+    }
+
+    // Email is not editable
+    if (updates.email && updates.email !== user.email) {
+      res.status(400).json({
+        error: 'Email cannot be changed',
+        message: 'Email address cannot be modified'
+      });
+      return;
     }
 
     // Handle password update - requires current password verification
@@ -110,11 +155,34 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
         return;
       }
 
+      // Check if new password matches any old passwords
+      const oldPasswords = user.oldPasswords || [];
+      for (const oldPassword of oldPasswords) {
+        const isOldPassword = await bcrypt.compare(updates.password, oldPassword);
+        if (isOldPassword) {
+          res.status(400).json({
+            error: 'Cannot use a previously used password',
+            message: 'Please choose a different password that you have not used before'
+          });
+          return;
+        }
+      }
+
+      // Check if new password is same as current password
+      const isSamePassword = await bcrypt.compare(updates.password, user.password);
+      if (isSamePassword) {
+        res.status(400).json({
+          error: 'New password cannot be the same as current password',
+          message: 'Please choose a different password'
+        });
+        return;
+      }
+
       const hashedPassword = await bcrypt.hash(updates.password, 10);
       updateExpression += ', #password = :password, oldPasswords = :oldPasswords';
       expressionAttributeValues[':password'] = hashedPassword;
       expressionAttributeValues[':oldPasswords'] = [
-        ...user.oldPasswords,
+        ...oldPasswords,
         user.password,
       ];
       expressionAttributeNames['#password'] = 'password';

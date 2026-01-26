@@ -9,6 +9,7 @@ export interface Password {
   googleAuth: boolean;
   email: string;
   notes: string;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -23,6 +24,7 @@ export interface CreatePasswordInput {
   googleAuth?: boolean;
   email: string;
   notes?: string;
+  tags?: string[];
 }
 
 export interface UpdatePasswordInput {
@@ -34,4 +36,5 @@ export interface UpdatePasswordInput {
   googleAuth?: boolean;
   email?: string;
   notes?: string;
+  tags?: string[];
 }

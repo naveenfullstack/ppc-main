@@ -117,6 +117,12 @@ export const updatePassword = async (req: Request, res: Response) => {
             expressionAttributeValues[":notes"] = input.notes;
         }
 
+        if (input.tags !== undefined) {
+            updateExpressions.push("#tags = :tags");
+            expressionAttributeNames["#tags"] = "tags";
+            expressionAttributeValues[":tags"] = input.tags;
+        }
+
         // Always update updatedAt
         updateExpressions.push("#updatedAt = :updatedAt");
         expressionAttributeNames["#updatedAt"] = "updatedAt";

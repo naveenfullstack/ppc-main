@@ -14,9 +14,9 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
     const body: CreateWorkRequestBody = req.body;
 
     // Validate required fields
-    if (!body.projectName || !body.type || !body.workspaceId) {
+    if (!body.projectName || !body.type || !body.workspaceId || !body.projectId) {
       res.status(400).json({
-        error: 'projectName, type, and workspaceId are required',
+        error: 'projectName, type, workspaceId, and projectId are required',
       });
       return;
     }
@@ -37,6 +37,19 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
     if (!workspaceResult.Item) {
       res.status(404).json({
         error: 'Workspace not found',
+      });
+      return;
+    }
+
+    // Validate projectId exists in workspace websites
+    const workspace = workspaceResult.Item;
+    const websites = workspace.websites || [];
+    const projectExists = websites.some((website: any) => website.id === body.projectId);
+
+    if (!projectExists) {
+      res.status(404).json({
+        error: 'Project not found in workspace',
+        message: 'The provided projectId does not exist in this workspace',
       });
       return;
     }
@@ -63,6 +76,7 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
       type: body.type,
       description: body.description,
       workspaceId: body.workspaceId,
+      projectId: body.projectId,
       isCompleted: false,
       expectedDeliveryDate: body.expectedDeliveryDate,
       budget: body.budget,

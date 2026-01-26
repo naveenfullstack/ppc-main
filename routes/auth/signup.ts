@@ -50,17 +50,19 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     const timestamp = new Date().toISOString();
 
     const newUser: User = {
-        userId,
-        firstName,
-        lastName,
-        email,
-        password: hashedPassword,
-        oldPasswords: [],
-        workspaces: [],
-        createdAt: timestamp,
-        lastUpdated: timestamp,
-        newAccount: true,
-        isBlocked : false
+      userId,
+      firstName,
+      lastName,
+      email,
+      password: hashedPassword,
+      oldPasswords: [],
+      workspaces: [],
+      createdAt: timestamp,
+      lastUpdated: timestamp,
+      newAccount: true,
+      isBlocked: false,
+      otpExpiresAt: '',
+      twoStepEnabled: false,
     };
 
     // Save to DynamoDB
