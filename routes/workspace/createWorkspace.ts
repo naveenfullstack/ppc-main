@@ -346,6 +346,8 @@ export const createWorkspace = async (req: Request, res: Response) => {
     await dynamoDbClient.send(new PutCommand(params));
 
     // Step 2: Create subscription record
+    // Set isAnnual from request body if provided, else default to false
+    const isAnnual = typeof req.body.isAnnual === 'boolean' ? req.body.isAnnual : false;
     const subscription = {
       fileId: subscriptionId, // Primary key for subscriptions table
       subscriptionId,
@@ -358,7 +360,7 @@ export const createWorkspace = async (req: Request, res: Response) => {
         planId: planID,
         billingDate: autoBillingDate,
         nextBillingDate: nextBillingDate.toISOString(),
-        annualy: false,
+        isAnnual,
         lastPayment: lastPaymentDetails,
         usage: {
           bandwidth: 0,
