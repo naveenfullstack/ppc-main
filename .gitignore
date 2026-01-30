@@ -2,3 +2,4 @@ node_modules
 .serverless
 .env
 .env.qa
+.env.prod
