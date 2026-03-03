@@ -175,7 +175,12 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         newAccount: true,
         isBlocked: false,
         isGoogleAuth: true,
-        otpExpiresAt: ''
+        otpExpiresAt: '',
+        address: '',
+        city: '',
+        country: '',
+        zipCode: '',
+        contactNumber: '',
       };
 
       // Save to DynamoDB

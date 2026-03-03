@@ -11,6 +11,7 @@
     "remove": "node_modules\\.bin\\serverless remove"
   },
   "dependencies": {
+    "@aws-sdk/client-amplify": "^3.980.0",
     "@aws-sdk/client-dynamodb": "^3.585.0",
     "@aws-sdk/client-s3": "^3.952.0",
     "@aws-sdk/client-ses": "^3.974.0",

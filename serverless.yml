@@ -64,10 +64,10 @@ provider:
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:passwordsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
-            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod"
-            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-prod/index/*"
-            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/billing-prod"
-            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/billing-prod/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-${sls:stage}"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-${sls:stage}/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/billing-${sls:stage}"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/billing-${sls:stage}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/payment-history-${sls:stage}"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/payment-history-${sls:stage}/index/*"
         - Effect: Allow
@@ -77,11 +77,36 @@ provider:
             - s3:DeleteObject
           Resource:
             - Fn::Sub: "arn:aws:s3:::${AssetsBucket}/*"
+            - Fn::Sub: "arn:aws:s3:::client-media-${self:provider.stage}-${aws:accountId}/*"
+            - Fn::Sub: "arn:aws:s3:::client-media-private-${self:provider.stage}-${aws:accountId}/*"
         - Effect: Allow
           Action:
             - ses:SendEmail
             - ses:SendRawEmail
           Resource: "*"
+        - Effect: Allow
+          Action:
+            - amplify:CreateApp
+            - amplify:CreateBranch
+            - amplify:CreateDeployment
+            - amplify:StartDeployment
+            - amplify:GetApp
+            - amplify:GetBranch
+            - amplify:ListApps
+            - amplify:ListBranches
+            - amplify:UpdateApp
+            - amplify:UpdateBranch
+            - amplify:DeleteApp
+            - amplify:DeleteBranch
+            - amplify:GetJob
+            - amplify:ListJobs
+            - amplify:TagResource
+          Resource: "*"
+        - Effect: Allow
+          Action:
+            - lambda:InvokeFunction
+          Resource:
+            - Fn::Sub: "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:ppc-main-${self:provider.stage}-deploymentHandler"
   environment:
     USERS_TABLE: ${param:tableName}
     WORKSPACE_TABLE: ${param:workspaceTableName}
@@ -90,8 +115,8 @@ provider:
     WORK_REQUESTS_TABLE: ${param:workRequestsTableName}
     DOMAINS_TABLE: ${param:domainsTableName}
     SUBSCRIPTIONS_TABLE: subscriptions-${self:provider.stage}
-    ADMIN_USERS_TABLE: admin-users-prod
-    BILLING_TABLE: billing-prod
+    ADMIN_USERS_TABLE: admin-users-${self:provider.stage}
+    BILLING_TABLE: billing-${self:provider.stage}
     PAYMENT_HISTORY_TABLE: payment-history-${self:provider.stage}
     S3_BUCKET_NAME: !Ref AssetsBucket
     REGION: ${self:provider.region}
@@ -103,6 +128,9 @@ provider:
     CLOUDFLARE_API_URL: ${env:CLOUDFLARE_BASE_URL, "https://api.cloudflare.com/client/v4"}
     CLOUDFLARE_ACCOUNT_ID: ${env:CLOUDFLARE_ACCOUNT_ID}
     CLOUDFLARE_BEARER_TOKEN: ${env:CLOUDFLARE_TOKEN}
+    CLIENT_MEDIA_BUCKET: client-media-${self:provider.stage}-${aws:accountId}
+    CLIENT_MEDIA_PRIVATE_BUCKET: client-media-private-${self:provider.stage}-${aws:accountId}
+    STAGE: ${self:provider.stage}
 
 functions:
   api:
@@ -110,6 +138,13 @@ functions:
     timeout: 30
     events:
       - httpApi: "*"
+  
+  deploymentHandler:
+    handler: functions/deploymentHandler.handler
+    timeout: 900
+    environment:
+      REGION: ${self:provider.region}
+      WORKSPACE_TABLE: ${param:workspaceTableName}
   
   s3EventHandler:
     handler: functions/s3EventHandler.handler

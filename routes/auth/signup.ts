@@ -19,12 +19,14 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
       lastName,
       email,
       password,
+      country,
+      contactNumber,
     }: SignupRequest = req.body;
 
     // Validation
-    if (!firstName || !lastName || !email || !password) {
+    if (!firstName || !email || !password) {
       res.status(400).json({
-        error: 'firstName, lastName, email, and password are required',
+        error: 'firstName, email, and password are required',
       });
       return;
     }
@@ -63,6 +65,11 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
       isBlocked: false,
       otpExpiresAt: '',
       twoStepEnabled: false,
+      address: '',
+      city: '',
+      country: country || '',
+      zipCode: '',
+      contactNumber: contactNumber || '',
     };
 
     // Save to DynamoDB
@@ -82,6 +89,7 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     res.status(201).json({
       message: 'User created successfully',
       token,
+      userId,
       user: sanitizeUser(newUser),
       workspaces: [],
     });

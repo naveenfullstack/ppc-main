@@ -20,6 +20,11 @@ export interface User {
   isGoogleAuth?: boolean;
   s3Url?: string; // S3 URL for profile images
   twoStepEnabled?: boolean;
+  address?: string;
+  city?: string;
+  country?: string;
+  zipCode?: string;
+  contactNumber?: string;
 }
 
 export interface SignupRequest {
@@ -27,6 +32,8 @@ export interface SignupRequest {
   lastName: string;
   email: string;
   password: string;
+  country?: string;
+  contactNumber?: string;
 }
 
 export interface LoginRequest {
@@ -44,6 +51,11 @@ export interface UpdateUserRequest {
   assetId?: string; // Asset ID for profile image
   s3Url?: string; // S3 URL for profile image
   twoStepEnabled?: boolean; // Enable/disable two-step verification
+  address?: string;
+  city?: string;
+  country?: string;
+  zipCode?: string;
+  contactNumber?: string;
 }
 
 export interface JWTPayload {

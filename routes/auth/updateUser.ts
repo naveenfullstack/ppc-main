@@ -46,24 +46,24 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
     };
     const expressionAttributeNames: any = {};
 
-    if (updates.firstName) {
-      updateExpression += ', firstName = :firstName';
-      expressionAttributeValues[':firstName'] = updates.firstName;
-    }
+    // Fields that can be updated directly
+    const updatableFields = [
+      'firstName',
+      'lastName',
+      'assetId',
+      's3Url',
+      'address',
+      'city',
+      'country',
+      'zipCode',
+      'contactNumber'
+    ] as const;
 
-    if (updates.lastName) {
-      updateExpression += ', lastName = :lastName';
-      expressionAttributeValues[':lastName'] = updates.lastName;
-    }
-
-    if (updates.assetId !== undefined) {
-      updateExpression += ', assetId = :assetId';
-      expressionAttributeValues[':assetId'] = updates.assetId;
-    }
-
-    if (updates.s3Url !== undefined) {
-      updateExpression += ', s3Url = :s3Url';
-      expressionAttributeValues[':s3Url'] = updates.s3Url;
+    for (const field of updatableFields) {
+      if (updates[field] !== undefined) {
+        updateExpression += `, ${field} = :${field}`;
+        expressionAttributeValues[`:${field}`] = updates[field];
+      }
     }
 
     // Handle twoStepEnabled update
