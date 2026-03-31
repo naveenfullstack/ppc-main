@@ -11,6 +11,7 @@ import sharedRoutes from "./routes/shared/handler";
 import earlyAccessRoutes from "./routes/early-access/handler";
 import domainRoutes from "./routes/domain/handler";
 import passwordRoutes from "./routes/passwords/handler";
+import emailRoutes from "./routes/email/handler";
 
 const app = express();
 
@@ -30,7 +31,8 @@ app.use("/main/workplaces", validateHeaders, workspaceRoutes);
 app.use("/main/shared", validateHeaders, authenticateToken, sharedRoutes);
 app.use("/main/early-access", validateHeaders, earlyAccessRoutes);
 app.use("/main/domain", validateHeaders, domainRoutes);
-app.use("/main/passwords", validateHeaders, passwordRoutes);
+app.use("/main/passwords", validateHeaders, passwordRoutes);   
+app.use("/main/email", validateHeaders, emailRoutes);
 
 app.use((_req: Request, res: Response) => {
     return res.status(404).json({

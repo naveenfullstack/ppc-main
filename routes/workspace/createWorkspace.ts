@@ -116,7 +116,7 @@ export const createWorkspace = async (req: Request, res: Response) => {
       fileId: subscriptionId, // Primary key for subscriptions table
       subscriptionId,
       workspaceId,
-      availableCredits: 0,
+      availableCredits: 5,
       accountCredits: false,
       monthToDateCost: 0,
       workspaceBilling: {

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, QueryCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
@@ -8,38 +8,14 @@ const WORK_REQUESTS_TABLE = process.env.WORK_REQUESTS_TABLE;
 
 export const getRequestsByWorkspace = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { workspaceId, requestId } = req.query;
+    const { workspaceId } = req.query;
 
     if (!workspaceId) {
       res.status(400).json({ error: 'workspaceId is required' });
       return;
     }
 
-    // If both workspaceId and requestId are provided, get specific request
-    if (requestId) {
-      const result = await docClient.send(new GetCommand({
-        TableName: WORK_REQUESTS_TABLE!,
-        Key: { requestId },
-      }));
-
-      if (!result.Item) {
-        res.status(404).json({ error: 'Work request not found' });
-        return;
-      }
-
-      // Verify the request belongs to the specified workspace
-      if (result.Item.workspaceId !== workspaceId) {
-        res.status(404).json({ error: 'Work request not found in this workspace' });
-        return;
-      }
-
-      res.status(200).json({ 
-        workRequest: result.Item,
-      });
-      return;
-    }
-
-    // If only workspaceId is provided, get all work requests for the workspace
+    // Get all work requests for the specified workspace
     const result = await docClient.send(new QueryCommand({
       TableName: WORK_REQUESTS_TABLE!,
       IndexName: 'WorkspaceIdIndex',

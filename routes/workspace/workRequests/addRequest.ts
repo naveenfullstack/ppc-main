@@ -21,9 +21,9 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    if (!body.requirement || !Array.isArray(body.requirement.expectedFunctionalities)) {
+    if (!body.requirement || !Array.isArray(body.requirement.expectedFunctionalities) || !body.paymentInfo) {
       res.status(400).json({
-        error: 'requirement with expectedFunctionalities array is required',
+        error: 'requirement with expectedFunctionalities array and paymentInfo are required',
       });
       return;
     }
@@ -41,19 +41,6 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    // Validate projectId exists in workspace websites
-    const workspace = workspaceResult.Item;
-    const websites = workspace.websites || [];
-    const projectExists = websites.some((website: any) => website.id === body.projectId);
-
-    if (!projectExists) {
-      res.status(404).json({
-        error: 'Project not found in workspace',
-        message: 'The provided projectId does not exist in this workspace',
-      });
-      return;
-    }
-
     const requestId = randomUUID();
     const timestamp = new Date().toISOString();
 
@@ -61,13 +48,14 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
     const processArray: Process[] = body.process ? body.process.map((proc) => ({
       processId: randomUUID(),
       name: proc.name,
-      domain: proc.domain,
       createdDate: proc.createdDate || timestamp,
       lastUpdatedDate: proc.lastUpdatedDate || timestamp,
       isCompleted: proc.isCompleted || false,
       attachments: proc.attachments || [],
-      approval: false,
-      approvalReq: false,
+      approvelRequired: proc.approvelRequired,
+      userApprovelResponce: proc.userApprovelResponce,
+      userInputRequred: proc.userInputRequred,
+      userComment: proc.userComment,
     })) : [];
 
     const workRequest: WorkRequest = {
@@ -78,8 +66,8 @@ export const addRequest = async (req: Request, res: Response): Promise<void> => 
       workspaceId: body.workspaceId,
       projectId: body.projectId,
       isCompleted: false,
-      expectedDeliveryDate: body.expectedDeliveryDate,
-      budget: body.budget,
+      amount: body.amount,
+      paymentInfo: body.paymentInfo,
       noBudget: body.noBudget || false,
       requirement: {
         notes: body.requirement.notes,

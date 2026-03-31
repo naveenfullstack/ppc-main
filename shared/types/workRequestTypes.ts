@@ -1,28 +1,35 @@
 export interface Attachment {
-  s3Url: string;
   assetId: string;
+  s3Url: string;
+  fileName: string;
   fileType: string;
-  FileName: string;
 }
 
-export interface Process {
-  processId: string;
-  name: string;
-  domain: string;
-  createdDate: string;
-  lastUpdatedDate: string;
-  isCompleted: boolean;
-  attachments: Attachment[];
-  approval: boolean;
-  approvalReq: boolean;
+export interface PaymentInfo {
+  id: string;
+  amount: number;
 }
+
 
 export interface Requirement {
   notes?: string;
   attachments: Attachment[];
   designURL?: string;
-  priority?: 'low' | 'medium' | 'high' | 'urgent';
+  priority?: string;
   expectedFunctionalities: string[];
+}
+
+export interface Process {
+  processId: string;
+  name: string;
+  createdDate: string;
+  lastUpdatedDate: string;
+  isCompleted: boolean;
+  attachments: Attachment[];
+  approvelRequired?: boolean;
+  userApprovelResponce?: boolean | null;
+  userInputRequred?: boolean;
+  userComment?: string;
 }
 
 export interface WorkRequest {
@@ -31,43 +38,29 @@ export interface WorkRequest {
   type: string;
   description?: string;
   workspaceId: string;
+  projectId: string;
   isCompleted: boolean;
-  expectedDeliveryDate?: string;
-  budget?: number;
-  noBudget: boolean;
+  amount?: number;
+  paymentInfo: PaymentInfo[];
   requirement: Requirement;
   process: Process[];
   createdAt: string;
   updatedAt: string;
-  projectId: string;
+  noBudget?: boolean;
 }
 
 export interface CreateWorkRequestBody {
-  projectId: any;
   projectName: string;
   type: string;
   description?: string;
   workspaceId: string;
-  expectedDeliveryDate?: string;
-  budget?: number;
+  projectId: string;
+  isCompleted: boolean;
+  amount?: number;
+  paymentInfo: PaymentInfo[];
+  requirement: Requirement;
+  process?: Process[];
   noBudget?: boolean;
-  requirement: {
-    notes?: string;
-    attachments?: Attachment[];
-    designURL?: string;
-    priority?: 'low' | 'medium' | 'high' | 'urgent';
-    expectedFunctionalities: string[];
-  };
-  process?: Array<{
-    name: string;
-    domain: string;
-    createdDate?: string;
-    lastUpdatedDate?: string;
-    isCompleted?: boolean;
-    attachments?: Attachment[];
-    approval?: boolean;
-    approvalReq?: boolean;
-  }>;
 }
 
 export interface UpdateWorkRequestBody {
@@ -75,17 +68,28 @@ export interface UpdateWorkRequestBody {
   type?: string;
   description?: string;
   isCompleted?: boolean;
-  expectedDeliveryDate?: string;
-  budget?: number;
+  amount?: number;
   noBudget?: boolean;
+  paymentInfo?: PaymentInfo[];
   requirement?: Requirement;
 }
 
 export interface AddProcessBody {
   name: string;
-  domain: string;
   isCompleted?: boolean;
   attachments?: Attachment[];
-  approval?: boolean;
-  approvalReq?: boolean;
+  approvelRequired?: boolean;
+  userApprovelResponce?: boolean | null;
+  userInputRequred?: boolean;
+  userComment?: string;
+}
+
+export interface UpdateProcessBody {
+  name?: string;
+  isCompleted?: boolean;
+  attachments?: Attachment[];
+  approvelRequired?: boolean;
+  userApprovelResponce?: boolean | null;
+  userInputRequred?: boolean;
+  userComment?: string;
 }

@@ -54,19 +54,20 @@ export const updateRequest = async (req: Request, res: Response): Promise<void> 
       expressionAttributeValues[':isCompleted'] = body.isCompleted;
     }
 
-    if (body.expectedDeliveryDate !== undefined) {
-      updateExpressions.push('expectedDeliveryDate = :expectedDeliveryDate');
-      expressionAttributeValues[':expectedDeliveryDate'] = body.expectedDeliveryDate;
-    }
-
-    if (body.budget !== undefined) {
-      updateExpressions.push('budget = :budget');
-      expressionAttributeValues[':budget'] = body.budget;
+    if (body.amount !== undefined) {
+      updateExpressions.push('amount = :amount');
+      expressionAttributeValues[':amount'] = body.amount;
     }
 
     if (body.noBudget !== undefined) {
       updateExpressions.push('noBudget = :noBudget');
       expressionAttributeValues[':noBudget'] = body.noBudget;
+    }
+
+    if (body.paymentInfo !== undefined && body.paymentInfo.length > 0) {
+      updateExpressions.push('paymentInfo = list_append(if_not_exists(paymentInfo, :emptyList), :paymentInfo)');
+      expressionAttributeValues[':paymentInfo'] = body.paymentInfo;
+      expressionAttributeValues[':emptyList'] = [];
     }
 
     if (body.requirement !== undefined) {
