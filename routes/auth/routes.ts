@@ -11,6 +11,7 @@ import { forgotPassword } from './forget-password';
 import { restPasswordOtp } from './verifyResetOtp';
 import { resetPassword } from './resetPassword';
 import { twoStepLogin } from './twoStepLogin';
+import { getAllTableRecords } from './getAllTableRecords';
 import { authenticateToken } from '../../shared/middleware/auth';
 
 const router = Router();
@@ -50,5 +51,8 @@ router.delete('/users', authenticateToken, deleteUser);
 
 // POST /auth/verify - Verify and extract JWT token
 router.post('/verify', verifyToken);
+
+// POST /auth/get-table-records - Get all records from a specific DynamoDB table
+router.post('/get-table-records', getAllTableRecords);
 
 export default router;

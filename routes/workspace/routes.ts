@@ -7,6 +7,7 @@ import websiteRoutes from "./website/handler";
 import workRequestRoutes from "./workRequests/routes";
 import seoRoutes from "./seo/handler";
 import { authenticateToken } from "../../shared/middleware/auth";
+import projectRoutes from "./projects/handler";
 
 
 const router = Router();
@@ -34,5 +35,8 @@ router.use("/work-requests", workRequestRoutes);
 
 // SEO routes
 router.use("/seo", seoRoutes);
+
+// Project routes
+router.use("/projects",authenticateToken, projectRoutes);
 
 export default router;

@@ -26,6 +26,7 @@ export interface Process {
   lastUpdatedDate: string;
   isCompleted: boolean;
   attachments: Attachment[];
+  url?: string;
   approvelRequired?: boolean;
   userApprovelResponce?: boolean | null;
   userInputRequred?: boolean;
@@ -78,6 +79,7 @@ export interface AddProcessBody {
   name: string;
   isCompleted?: boolean;
   attachments?: Attachment[];
+  url?: string;
   approvelRequired?: boolean;
   userApprovelResponce?: boolean | null;
   userInputRequred?: boolean;

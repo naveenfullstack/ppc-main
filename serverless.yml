@@ -31,6 +31,7 @@ stages:
       workRequestsTableName: "work-requests-${sls:stage}"
       domainsTableName: "domains-${sls:stage}"
       passwordsTableName: "passwords-${sls:stage}"
+      projectsTableName: "projects-${sls:stage}"
 
 provider:
   name: aws
@@ -59,9 +60,11 @@ provider:
             - Fn::GetAtt: [EarlyAccessTable, Arn]
             - Fn::GetAtt: [WorkRequestsTable, Arn]
             - Fn::GetAtt: [DomainsTable, Arn]
+            - Fn::GetAtt: [ProjectsTable, Arn]
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:workRequestsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:domainsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:passwordsTableName}/index/*"
+            - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${param:projectsTableName}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/subscriptions-${self:provider.stage}/index/*"
             - Fn::Sub: "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/admin-users-${sls:stage}"
@@ -114,6 +117,7 @@ provider:
     EARLY_ACCESS_TABLE: ${param:earlyAccessTableName}
     WORK_REQUESTS_TABLE: ${param:workRequestsTableName}
     DOMAINS_TABLE: ${param:domainsTableName}
+    PROJECTS_TABLE: ${param:projectsTableName}
     SUBSCRIPTIONS_TABLE: subscriptions-${self:provider.stage}
     ADMIN_USERS_TABLE: admin-users-${self:provider.stage}
     BILLING_TABLE: billing-${self:provider.stage}
@@ -195,6 +199,8 @@ resources:
     WorkspaceTable:
       Type: AWS::DynamoDB::Table
       Properties:
+        StreamSpecification:
+          StreamViewType: NEW_IMAGE
         AttributeDefinitions:
           - AttributeName: workspaceId
             AttributeType: S
@@ -240,6 +246,8 @@ resources:
     WorkRequestsTable:
       Type: AWS::DynamoDB::Table
       Properties:
+        StreamSpecification:
+          StreamViewType: NEW_IMAGE
         AttributeDefinitions:
           - AttributeName: requestId
             AttributeType: S
@@ -307,6 +315,37 @@ resources:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
         TableName: ${param:passwordsTableName}
+    
+    ProjectsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: workspaceId
+            AttributeType: S
+          - AttributeName: slug
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: WorkspaceIdIndex
+            KeySchema:
+              - AttributeName: workspaceId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          - IndexName: WorkspaceIdSlugIndex
+            KeySchema:
+              - AttributeName: workspaceId
+                KeyType: HASH
+              - AttributeName: slug
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+        TableName: ${param:projectsTableName}
     
     AssetsBucket:
       Type: AWS::S3::Bucket
@@ -402,8 +441,26 @@ resources:
         Name: pepcut-main-${self:provider.stage}-assets-bucket
       Description: S3 bucket for storing assets
 
+    WorkRequestsTableStreamArn:
+      Value: !GetAtt WorkRequestsTable.StreamArn
+      Export:
+        Name: pepcut-main-${self:provider.stage}-work-requests-table-stream-arn
+      Description: The ARN of the WorkRequestsTable DynamoDB stream
+
+    WorkspaceTableStreamArn:
+      Value: !GetAtt WorkspaceTable.StreamArn
+      Export:
+        Name: pepcut-main-${self:provider.stage}-workspace-table-stream-arn
+      Description: The ARN of the WorkspaceTable DynamoDB stream
+
     PasswordsTableName:
       Value: !Ref PasswordsTable
       Export:
         Name: pepcut-main-${self:provider.stage}-passwords-table
       Description: Passwords DynamoDB table
+
+    ProjectsTableName:
+      Value: !Ref ProjectsTable
+      Export:
+        Name: pepcut-main-${self:provider.stage}-projects-table
+      Description: Projects DynamoDB table
